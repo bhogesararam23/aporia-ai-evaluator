@@ -34,7 +34,7 @@ import {
   readJsonArtifact,
 } from './corpus-io.ts';
 import { BENCHMARK_LIMITS } from '../src/benchmark/validate.ts';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import {
   caseProvenanceSummary,
   normaliseCase,
@@ -71,6 +71,7 @@ import {
   publishDirectory,
   publishFile,
 } from './artifact-io.ts';
+import { OutputLockedError, withOutputLock } from './output-lock.ts';
 import { contentHash } from '../src/benchmark/hashing.ts';
 import { BENCHMARK_BATCH_JOURNAL_VERSION } from '../src/benchmark/types.ts';
 import { BENCHMARK_STRATA, type BenchmarkCase } from '../src/benchmark/types.ts';
@@ -522,6 +523,30 @@ function publishBatch(
   malformed: readonly string[],
   options: Options,
 ): void {
+  if (options.dryRun) {
+    publishLockedBatch(kind, plan, target, malformed, options);
+    return;
+  }
+  try {
+    mkdirSync(dirname(resolve(target)), { recursive: true });
+    withOutputLock(target, () => {
+      publishLockedBatch(kind, plan, target, malformed, options);
+    });
+  } catch (error) {
+    if (error instanceof OutputLockedError) {
+      fail(`${error.message} Nothing was written.`);
+    }
+    throw error;
+  }
+}
+
+function publishLockedBatch(
+  kind: 'merge' | 'adjudication',
+  plan: BatchPlan,
+  target: string,
+  malformed: readonly string[],
+  options: Options,
+): void {
   const staging = `${target}.staging`;
   const journalPath = join(staging, 'journal.json');
 
@@ -602,6 +627,12 @@ function publishBatch(
     return;
   }
 
+  if (existsSync(journalPath)) {
+    // Writing a new journal over it would destroy the only record of what the interrupted batch had published.
+    fail(
+      `an earlier batch to ${target} was interrupted, and its journal is still at ${journalPath}. Run the same command with --recover to finish or discard it, or remove ${staging} to abandon it. Nothing was written.`,
+    );
+  }
   const staged = stagedOrRefuse(plan.cases);
   mkdirSync(staging, { recursive: true });
   const journal = createJournal(plan, staged);
