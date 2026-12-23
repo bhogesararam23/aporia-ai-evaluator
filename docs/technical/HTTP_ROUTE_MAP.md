@@ -72,6 +72,7 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/runs/:runId/finalize` | Finalize run |
 | POST | `/projects/:projectId/runs/:runId/cancel` | Cancel run with reason |
 | POST | `/projects/:projectId/runs/:runId/import` | Atomic JSON observation import |
+| GET | `/projects/:projectId/trends` | Finalized runs that satisfy the comparability rule, side by side, and why the others are not comparable |
 | GET | `/projects/:projectId/citations` | Cited pages grouped by address, with link state and counts per site; `?show=unlinked` filters |
 | GET | `/projects/:projectId/citations/:citationId` | Every citation of that page, source suggestions, link and withdraw forms |
 | POST | `/projects/:projectId/citations/:citationId/link` | Link every unlinked citation of that page to one source |

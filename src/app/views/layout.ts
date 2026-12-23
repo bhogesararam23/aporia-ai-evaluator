@@ -93,6 +93,7 @@ const PROJECT_LINKS = [
   { key: 'sources', label: 'Sources', suffix: '/sources' },
   { key: 'query-sets', label: 'Query sets', suffix: '/query-sets' },
   { key: 'runs', label: 'Runs', suffix: '/runs' },
+  { key: 'trends', label: 'Change over time', suffix: '/trends' },
   { key: 'citations', label: 'Cited pages', suffix: '/citations' },
   { key: 'audits', label: 'HTML audits', suffix: '/audits' },
   { key: 'crawler-policy', label: 'Crawler policy', suffix: '/crawler-policy' },
