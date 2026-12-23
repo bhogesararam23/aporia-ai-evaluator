@@ -34,6 +34,7 @@ export const BACKUP_TABLES = [
   'runs',
   'observations',
   'citations',
+  'citation_source_links',
   'proposition_assessments',
   'observation_assessments',
   'answer_claims',

@@ -19,6 +19,7 @@ import {
   currentClaimLabels,
   listAnswerClaimsForObservations,
 } from '../persistence/repositories/answerClaims.ts';
+import { listCitationSourceLinks } from '../persistence/repositories/citationSources.ts';
 import { exportSitePolicyAudits } from '../persistence/repositories/sitePolicyAudits.ts';
 import { getWebsiteAudit, listWebsiteAudits } from '../persistence/repositories/websiteAudits.ts';
 import { listFindings } from '../persistence/repositories/findings.ts';
@@ -517,6 +518,7 @@ export function exportProject(
       return audit === null ? [] : [audit];
     }),
     // Additive in v0.9: an older reader ignores the key, and every v2 key keeps its meaning.
+    citationSourceLinks: listCitationSourceLinks(db, projectId),
     sitePolicyAudits: exportSitePolicyAudits(db, projectId),
     reports,
     // v0.3 added remediation findings and retest comparisons, and the portable record was never
