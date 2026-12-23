@@ -342,20 +342,27 @@ function assessmentFields(
   `;
 }
 
+/** What is known about the project's sources beyond the evidence itself, read once for the whole page. */
+function sourceSignals(context: RequestContext, projectId: string) {
+  return {
+    checks: latestSourceChecks(context.deps.db, projectId),
+    duplicates: projectDuplicates(context.deps.db, projectId),
+  };
+}
+
 function evidenceDisplay(
   context: RequestContext,
   projectId: string,
   claimId: string,
   propositionId: string,
   rows: ReturnType<typeof listPropositionEvidence>,
+  { checks, duplicates }: ReturnType<typeof sourceSignals>,
   values: Values,
   issues: readonly ValidationIssue[],
 ): Html {
   if (rows.length === 0) {
     return html`<p class="muted">No evidence relationships recorded.</p>`;
   }
-  const checks = latestSourceChecks(context.deps.db, projectId);
-  const duplicates = projectDuplicates(context.deps.db, projectId);
   const supporting = new Set(
     rows
       .filter(
@@ -485,6 +492,7 @@ function propositionBlock(
   canAssess: boolean,
   canAdd: boolean,
   sources: ReturnType<typeof listSources>,
+  signals: ReturnType<typeof sourceSignals>,
   values: Values,
   issues: readonly ValidationIssue[],
 ): Html {
@@ -553,7 +561,7 @@ function propositionBlock(
           : ''
       }
       <h4>Evidence</h4>
-      ${evidenceDisplay(context, projectId, claimId, proposition.id, relationships, values, issues)}
+      ${evidenceDisplay(context, projectId, claimId, proposition.id, relationships, signals, values, issues)}
       ${evidenceFields(context, proposition.id, claimId, sources, values, issues)}
       ${
         canAssess
@@ -677,6 +685,7 @@ function claimDetailPage(
   const canAdd = canAddProposition(claim.claim.status);
   const canAssess = canRecordPropositionAssessment(claim.claim.status);
   const disputes = listSubjectDisputes(context.deps.db, projectId, 'CLAIM', claimId);
+  const signals = sourceSignals(context, projectId);
   const body = html`
     ${pageHeader(
       claim.currentRevision?.text ?? 'Claim revision unavailable',
@@ -765,6 +774,7 @@ function claimDetailPage(
                 canAssess,
                 canAdd,
                 sources,
+                signals,
                 values,
                 issues,
               ),
@@ -784,6 +794,8 @@ function claimDetailPage(
                 ${csrfField(context.csrfToken)}
                 ${textareaField({
                   name: 'text',
+                  // The revision form on the same page has a `text` field too.
+                  scope: 'proposition',
                   label: 'Proposition text',
                   value: valueOf(values, 'text'),
                   issues,

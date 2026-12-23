@@ -92,3 +92,47 @@ test('one article recorded twice is pointed out where it would count twice', asy
     assert.doesNotMatch(await open(`${base}/sources/${other}`), /Possibly the same source/);
   });
 });
+
+test('a claim page reads the project’s sources once, however many propositions it shows', async () => {
+  await withProjectServer(async ({ server, projectId, base, open }) => {
+    const { claimId, propositionId } = insertClaimWithProposition(server.db, {
+      projectId,
+      status: 'DECOMPOSED',
+    });
+    const sourceId = seedSource(server.db, projectId, 'Announcement');
+    for (let ordinal = 2; ordinal <= 6; ordinal += 1) {
+      const columns = (
+        server.db.prepare('PRAGMA table_info(propositions)').all() as { name: string }[]
+      ).map((column) => column.name);
+      const own: Record<string, string> = {
+        id: `'prp_${String(ordinal)}'`,
+        ordinal: String(ordinal),
+      };
+      server.db.exec(
+        `INSERT INTO propositions (${columns.join(', ')})
+         SELECT ${columns.map((name) => own[name] ?? name).join(', ')}
+         FROM propositions WHERE id = '${propositionId}'`,
+      );
+      insertEvidenceWithRelation(server.db, {
+        projectId,
+        propositionId: `prp_${String(ordinal)}`,
+        sourceId,
+        evidenceId: `evd_x${String(ordinal)}`,
+        relationshipId: `rel_x${String(ordinal)}`,
+      });
+    }
+    insertEvidenceWithRelation(server.db, { projectId, propositionId, sourceId });
+    const prepare = server.db.prepare.bind(server.db);
+    let reads = 0;
+    server.db.prepare = (sql: string) => {
+      if (sql.includes('source_id, excerpt FROM evidence_items')) reads += 1;
+      return prepare(sql);
+    };
+    try {
+      await open(`${base}/claims/${claimId}`);
+    } finally {
+      server.db.prepare = prepare;
+    }
+    assert.equal(reads, 1);
+  });
+});
