@@ -81,6 +81,6 @@ These act outside the repository's files, or cannot be decided for somebody else
 
 - **Protecting `main`.** Recommended: require a pull request and the six Linux, Windows and macOS checks. Not applied,
   because it changes how the owner can push.
-- **Merging pull request #12.**
+- **Merging pull request #12.** Done later the same day: the owner asked the agent to merge it once the checks passed.
 - **Choosing a license**, if others should be allowed to use the code.
 - **Real benchmark cases and reviewers.** Nobody can be appointed on paper. No accuracy figure can exist before this.
