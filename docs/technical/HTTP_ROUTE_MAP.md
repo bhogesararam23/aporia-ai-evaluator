@@ -54,7 +54,8 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/query-sets/:setId/approve` | Approve and freeze query set |
 | POST | `/projects/:projectId/query-sets/:setId/clone` | Clone approved set into a new draft version |
 | GET | `/projects/:projectId/runs` | Manual run list |
-| GET | `/projects/:projectId/runs/new` | Create run form |
+| GET | `/projects/:projectId/runs/new` | Create run form; `?from=` fills in an earlier run’s conditions |
+| GET | `/projects/:projectId/runs/:runId/capture-template.json` | Import file with a blank row for each unanswered question |
 | POST | `/projects/:projectId/runs` | Create open run from approved set |
 | GET | `/projects/:projectId/runs/:runId` | Run conditions, metrics preview, observations, controls |
 | POST | `/projects/:projectId/runs/:runId/observations` | Add manual observation |

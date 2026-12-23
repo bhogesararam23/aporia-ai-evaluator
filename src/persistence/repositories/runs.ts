@@ -343,6 +343,23 @@ export function getRun(db: DatabaseSync, projectId: string, runId: string): RunD
   return { run, querySet, observations };
 }
 
+/** Finalized runs of the same approved questions captured no later than this one, the most recent first. */
+export function listEarlierRuns(
+  db: DatabaseSync,
+  projectId: string,
+  run: Pick<RunRecord, 'id' | 'querySetId' | 'captureFrom'>,
+): RunRecord[] {
+  return db
+    .prepare(
+      `SELECT * FROM runs
+       WHERE project_id = ? AND query_set_id = ? AND id <> ? AND status = 'FINALIZED'
+         AND capture_from <= ?
+       ORDER BY capture_from DESC, rowid DESC`,
+    )
+    .all(projectId, run.querySetId, run.id, run.captureFrom)
+    .map(mapRun);
+}
+
 export function getRunOrThrow(db: DatabaseSync, projectId: string, runId: string): RunDetail {
   const run = getRun(db, projectId, runId);
   if (run === null) {

@@ -48,7 +48,9 @@ import { summarizeAnswerClaims } from '../../persistence/repositories/answerClai
 import { parseObservationImport } from '../importObservations.ts';
 import { dateTimeLocalValue, normalizeDateTimeInput } from '../forms.ts';
 import { computeMetricsForRun } from '../runMetrics.ts';
-import { htmlResponse, redirectWithNotice } from '../http/responses.ts';
+import { captureTemplate } from '../captureTemplate.ts';
+import { comparabilityPanel } from '../views/runComparability.ts';
+import { htmlResponse, jsonResponse, redirectWithNotice } from '../http/responses.ts';
 import { writeContext, type RequestContext, type RouteDefinition } from '../http/types.ts';
 import {
   assessmentBadge,
@@ -819,6 +821,9 @@ function runDetailPage(
       `${humanize(run.run.status)} · ${plural(run.observations.length, 'observation')} · ${plural(run.querySet.queries.length, 'query', 'queries')}`,
       html`
         <a class="button" href="/projects/${projectId}/runs">All runs</a>
+        <a class="button" href="/projects/${projectId}/runs/new?from=${run.run.id}"
+          >Repeat this run</a
+        >
         <a class="button" href="/projects/${projectId}/query-sets/${run.querySet.set.id}"
           >Query set v${run.querySet.set.version}</a
         >
@@ -931,6 +936,12 @@ function runDetailPage(
             </section>
             <section class="card home-grid">
               <h2>Import manual captures</h2>
+              <p>
+                <a href="/projects/${projectId}/runs/${run.run.id}/capture-template.json"
+                  >Download a file to fill in</a
+                >
+                with a row for each question that has no answer yet.
+              </p>
               <p class="small muted">
                 JSON array; one object per observation. Use the exact answers you observed.
                 Validation is all-or-nothing, so a bad row imports nothing.
@@ -976,6 +987,7 @@ function runDetailPage(
           `
         : ''
     }
+    ${comparabilityPanel(context.deps.db, projectId, run)}
     ${disputePanel({ projectId, subjectType: 'RUN', subjectId: run.run.id, disputes })}
   `;
   return page('Run', body, projectId, options.notice ?? context.url.searchParams.get('notice'));
@@ -990,10 +1002,28 @@ function approvedSetOptions(
   );
 }
 
+/** Everything that has to match for two runs to be compared. Dates, name and notes belong to the new capture. */
+function repeatValues(run: RunDetail['run']): Values {
+  return new Map([
+    ['querySetId', run.querySetId],
+    ['providerLabel', run.providerLabel],
+    ['modelLabel', run.modelLabel ?? ''],
+    ['interfaceLabel', run.interfaceLabel],
+    ['groundingMode', run.groundingMode],
+    ['locale', run.locale],
+    ['region', run.region ?? ''],
+    ['conditions', run.conditions],
+  ]);
+}
+
 function newRunPage(
   context: RequestContext,
   projectId: string,
-  options: { issues?: readonly ValidationIssue[]; values?: Values } = {},
+  options: {
+    issues?: readonly ValidationIssue[];
+    values?: Values;
+    repeats?: RunDetail['run'];
+  } = {},
 ): Html {
   const project = getProjectOrThrow(context.deps.db, projectId);
   const sets = approvedSetOptions(context, projectId);
@@ -1013,6 +1043,15 @@ function newRunPage(
             >`,
           )
         : html`
+            ${
+              options.repeats === undefined
+                ? ''
+                : html`<div class="notice" role="note">
+                    Filled in from “${options.repeats.name}”. The two can be compared only while
+                    these fields stay the same. If something was different this time, record it: an
+                    honest difference is worth more than a comparison.
+                  </div>`
+            }
             <div class="form-narrow">
               <form method="post" action="/projects/${projectId}/runs" novalidate>
                 ${csrfField(context.csrfToken)} ${errorSummary(options.issues ?? [])}
@@ -1111,7 +1150,14 @@ export const runRoutes: RouteDefinition[] = [
     path: '/projects/:projectId/runs/new',
     handler: (context) => {
       const projectId = context.params['projectId'] ?? '';
-      return htmlResponse(newRunPage(context, projectId));
+      const from = context.url.searchParams.get('from');
+      if (from === null) {
+        return htmlResponse(newRunPage(context, projectId));
+      }
+      const { run } = getRunOrThrow(context.deps.db, projectId, from);
+      return htmlResponse(
+        newRunPage(context, projectId, { repeats: run, values: repeatValues(run) }),
+      );
     },
   },
   {
@@ -1159,6 +1205,15 @@ export const runRoutes: RouteDefinition[] = [
       const projectId = context.params['projectId'] ?? '';
       const runId = context.params['runId'] ?? '';
       return htmlResponse(runDetailPage(context, projectId, runId));
+    },
+  },
+  {
+    method: 'GET',
+    path: '/projects/:projectId/runs/:runId/capture-template.json',
+    handler: (context) => {
+      const projectId = context.params['projectId'] ?? '';
+      const detail = getRunOrThrow(context.deps.db, projectId, context.params['runId'] ?? '');
+      return jsonResponse(captureTemplate(detail), 200, `aporia-capture-${detail.run.id}.json`);
     },
   },
   {
