@@ -46,6 +46,8 @@ export const BACKUP_TABLES = [
   'finding_references',
   'retest_comparisons',
   'finding_updates',
+  'disputes',
+  'dispute_events',
   'website_audits',
   'site_policy_audits',
   'reports',
