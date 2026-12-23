@@ -46,6 +46,11 @@ const MIGRATION_FILE = join(
   import.meta.dirname,
   '../../src/persistence/migrations/010_evaluator_integrity.sql',
 );
+/** Restates the citation-support trigger with the label ADR-037 added. */
+const SUPPORT_MIGRATION_FILE = join(
+  import.meta.dirname,
+  '../../src/persistence/migrations/016_citation_source_not_found.sql',
+);
 
 interface ParsedTrigger {
   /** relevance → the values that relevance permits, read out of the SQL. */
@@ -200,7 +205,7 @@ test('the proposition relation trigger restates the TypeScript table exactly', (
 
 test('the citation support trigger restates the TypeScript table exactly', () => {
   const parsed = parseTrigger(
-    readFileSync(MIGRATION_FILE, 'utf8'),
+    readFileSync(SUPPORT_MIGRATION_FILE, 'utf8'),
     'answer_claim_citations_support_matches_relevance',
     'support',
   );

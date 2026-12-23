@@ -28,6 +28,7 @@ import {
 } from '../../core/answerClaims.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
 import { requiredText } from '../../core/validation.ts';
+import { METRICS_VERSION } from '../../core/versions.ts';
 import {
   citationMappingRelevance,
   createAnswerClaim,
@@ -474,7 +475,7 @@ function citationLinkForm(
         issues,
         required: true,
         options: optionsFor(CLAIM_CITATION_SUPPORT_LABELS, CLAIM_CITATION_SUPPORT_DISPLAY),
-        help: 'Partial or conditional support is recorded as itself, never as supported.',
+        help: 'Partial or conditional support is recorded as itself, never as supported. Choose “no such source” only after looking for it, and say where you looked.',
       })}
       ${textareaField({
         name: 'rationale',
@@ -953,7 +954,7 @@ function reportContributionPanel(workspace: AnswerClaimWorkspace): Html {
         </li>
         <li>
           Statement figures only appear in a report generated as
-          <code>metrics-v4</code>. An older report keeps the numbers it was generated with.
+          <code>${METRICS_VERSION}</code>. An older report keeps the numbers it was generated with.
         </li>
         <li>
           Decomposition coverage is published next to every statement-level rate, because those

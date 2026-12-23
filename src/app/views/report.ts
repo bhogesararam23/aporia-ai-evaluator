@@ -149,6 +149,22 @@ function metricTable(run: ReportRunView): Html {
   `;
 }
 
+/** What the denominator consists of, as stored. The definitions say these are shown apart from the rate. */
+function breakdownList(metric: MetricResult): Html | string {
+  const parts = Object.entries(metric.breakdown ?? {}).filter(([, count]) => count > 0);
+  return parts.length === 0
+    ? ''
+    : html`<ul class="small">
+        ${parts.map(
+          ([label, count]) =>
+            html`<li>
+              ${CLAIM_CITATION_SUPPORT_DISPLAY[label as ClaimCitationSupportLabel] ?? humanize(label)}:
+              ${String(count)}
+            </li>`,
+        )}
+      </ul>`;
+}
+
 function claimMetricRows(run: ReportRunView): MetricResult[] {
   const claimLevel = run.metrics.claimLevel;
   if (claimLevel === undefined) {
@@ -297,6 +313,7 @@ function statementSection(run: ReportRunView): Html {
                       ? 'Not available'
                       : `${metric.numerator} / ${metric.denominator}`
                   }
+                  ${breakdownList(metric)}
                 </td>
                 <td>
                   ${

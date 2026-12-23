@@ -7,7 +7,7 @@
 
 Local core v0.4 computes the observation-level rates (mention, target-source and any-source citation,
 citation support, claim fidelity, attribution correctness, observed answer coverage by query-intent group)
-under `metrics-v4`, and the statement-level block keyed `answer_*` — statement fidelity, contradiction,
+under `metrics-v5`, and the statement-level block keyed `answer_*` — statement fidelity, contradiction,
 unsupported, citation support, attribution correctness, relevant omission, and decomposition coverage —
 each with its numerator, denominator, exclusions and null state rendered beside it. There is still no
 composite indicator of any kind, and none is planned without an ADR, calibration, a missing-data policy

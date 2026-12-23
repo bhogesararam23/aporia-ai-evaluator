@@ -39,7 +39,7 @@ src/
     answerClaims.ts         statement, relevance, fidelity, attribution and citation-support vocabularies
     answerClaimInputs.ts    statement input validation and quote location
     claimEligibility.ts     which statements may enter a denominator, and the reason when they may not
-    claimMetrics.ts         statement-level metrics (metrics-v4)
+    claimMetrics.ts         statement-level metrics (metrics-v5)
     metricsCommon.ts        shared metric result and exclusion types
     findings.ts             remediation finding lifecycle; findingInputs.ts validates its forms
     runComparison.ts        comparability rule and retest comparison
@@ -119,10 +119,10 @@ The key separation is that a provider observation, an evidence relationship, a h
 - controlled vocabularies for relations, proposition statuses, claim states, observation statuses, assessment dimensions, attribution roles, and query intents;
 - input validators used at every HTTP boundary;
 - claim and run transitions;
-- `deriveEvidenceStatus`, rule version `evidence-aggregation-v1`, which is a transparent precedence rule over human-recorded relationships;
+- `deriveEvidenceStatus`, rule version `evidence-aggregation-v2`, which is a transparent precedence rule over human-recorded relationships;
 - `resolvePropositionConclusion`, which keeps a human assessment and the rule result separately visible;
 - `computeRunMetrics`, observation-level rates under the current metric version, with explicit numerators, denominators, exclusions, null unknowns, and no composite score;
-- `computeClaimLevelMetrics`, metric version `metrics-v4`, which adds the statement-level block keyed `answer_*`. Its denominators come from `claimEligibility`, not from whatever label happens to be stored: relevance decides whether a statement asserts anything, so a refusal, abstention, ambiguity, unrelated remark, reviewer description of an omission, or voided record is excluded with a named reason instead of being scored. Decomposition counts and assessment counts are reported separately, so reviewer effort cannot be read as AI performance. `metrics-v1` to `v3` remain recognised versions whose stored snapshots render exactly as recorded and are never recomputed;
+- `computeClaimLevelMetrics`, metric version `metrics-v5`, which adds the statement-level block keyed `answer_*`. Its denominators come from `claimEligibility`, not from whatever label happens to be stored: relevance decides whether a statement asserts anything, so a refusal, abstention, ambiguity, unrelated remark, reviewer description of an omission, or voided record is excluded with a named reason instead of being scored. Decomposition counts and assessment counts are reported separately, so reviewer effort cannot be read as AI performance. `metrics-v1` to `v3` remain recognised versions whose stored snapshots render exactly as recorded and are never recomputed;
 - `comparabilityReasons`, rule version `comparison-rule-v2`, the only place that decides whether two runs may be compared, read by both the report and the retest workspace so the two cannot disagree about what counts as a trend.
 
 No keyword matching, language model, provider call, or heuristic is presented as AI evaluation. Human reviewers classify evidence relationships; the rule only summarizes those recorded classifications.

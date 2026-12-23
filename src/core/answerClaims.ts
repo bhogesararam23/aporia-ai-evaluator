@@ -195,6 +195,7 @@ export const CLAIM_CITATION_SUPPORT_LABELS = [
   'PARTIALLY_SUPPORTS',
   'SUPPORTS_WITH_CONDITIONS',
   'DOES_NOT_SUPPORT',
+  'SOURCE_NOT_FOUND',
   'UNCLEAR',
   'METADATA_MISSING',
   'NOT_ASSESSABLE',
@@ -206,6 +207,7 @@ export const CLAIM_CITATION_SUPPORT_DISPLAY: Record<ClaimCitationSupportLabel, s
   PARTIALLY_SUPPORTS: 'Cited material supports part of the statement',
   SUPPORTS_WITH_CONDITIONS: 'Cited material supports the statement only under conditions',
   DOES_NOT_SUPPORT: 'Cited material does not support the statement',
+  SOURCE_NOT_FOUND: 'No such source was found, so nothing supports the statement',
   UNCLEAR: 'Support relationship unclear from the cited material',
   METADATA_MISSING: 'No citation content was captured to compare',
   NOT_ASSESSABLE: 'Support not assessable',
@@ -220,6 +222,8 @@ export const CLAIM_CITATION_SUPPORT_DESCRIPTIONS: Record<ClaimCitationSupportLab
     'The cited material supports the statement only under a condition the citation itself states, such as a date, a jurisdiction, or a narrower scope.',
   DOES_NOT_SUPPORT:
     'The cited material was located and read, and does not support this statement. A citation being present in the answer does not make it supportive.',
+  SOURCE_NOT_FOUND:
+    'The reviewer looked for the cited source and found no sign that it exists. Say where you looked. It counts as a citation that supports nothing. “Not found” is what the search showed, not proof that no such source exists. If a page was only blocked, moved, behind a login or unreadable, choose “Support not assessable” instead.',
   UNCLEAR:
     'The cited material exists but its bearing on this statement cannot be determined from what was captured.',
   METADATA_MISSING:

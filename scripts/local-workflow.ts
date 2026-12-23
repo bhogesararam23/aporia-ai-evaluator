@@ -1385,7 +1385,7 @@ async function drive(port: number, label: string): Promise<Workflow> {
     'Statement attribution rate',
     'Relevant omission rate',
     'Answer decomposition coverage',
-    'metrics-v4',
+    'metrics-v5',
     'Review progress',
     'voided',
   ]) {
@@ -2054,7 +2054,7 @@ async function main(): Promise<void> {
       }
       // A restored run must produce exactly the figures the report already froze.
       const reportPage = await session.get(workflow.reportHrefs[1] ?? '');
-      if (!reportPage.html.includes('metrics-v4')) {
+      if (!reportPage.html.includes('metrics-v5')) {
         fail(
           twentyfour,
           'the restored report no longer states the metrics version it was written under',

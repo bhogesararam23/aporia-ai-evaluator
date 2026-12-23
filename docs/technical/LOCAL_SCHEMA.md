@@ -172,7 +172,7 @@ A measured finding status is a claim that a specific retest showed a specific mo
 
 ## 3.2 v0.9 additions
 
-Every table below belongs to a project, is deleted with it, and is in backups and the project export.
+Every new table below belongs to a project, is deleted with it, and is in backups and the project export.
 
 - **`site_policy_audits`** (`012_site_policy_audits.sql`): the robots.txt and sitemap text supplied, and the result as computed
   then. Rows cannot be edited; a later check is another row.
@@ -182,6 +182,9 @@ Every table below belongs to a project, is deleted with it, and is in backups an
   history. Triggers enforce the allowed order of steps and the reasons a decision needs.
 - **`source_checks`** (`015_source_checks.sql`): a later look at a source. Every outcome except "still the same" needs a
   note, and "moved" needs an address. Rows cannot be edited.
+
+- **`answer_claim_citations`** is rebuilt by `016_citation_source_not_found.sql` with one more label. Every row, index and
+  trigger is kept. `SOURCE_NOT_FOUND` needs a rationale of at least 20 characters.
 
 ## 4. Cross-cutting invariants
 

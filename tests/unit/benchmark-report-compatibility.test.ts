@@ -16,7 +16,7 @@ import test from 'node:test';
 
 import { fixtureCase, labelFor } from '../helpers/benchmark-fixtures.ts';
 import { BENCHMARK_DIMENSIONS, type BenchmarkCase } from '../../src/benchmark/types.ts';
-import { EVIDENCE_RULE_VERSION } from '../../src/core/versions.ts';
+import { EVIDENCE_RULE_VERSION, METRICS_VERSION } from '../../src/core/versions.ts';
 import { validateBenchmarkCorpus } from '../../src/benchmark/validate.ts';
 import { regressionResults, unusableEvidenceRecords } from '../../src/benchmark/regression.ts';
 import {
@@ -164,9 +164,11 @@ test('benchmark-report-v2 bytes are unchanged since v0.7 apart from added strata
   const { regression } = report;
   const component = 'evidence-aggregation-v1';
   assert.equal(report.evidenceRuleVersion, EVIDENCE_RULE_VERSION);
+  assert.equal(report.metricsVersion, METRICS_VERSION);
   const text = serialiseBenchmarkReport({
     ...report,
     evidenceRuleVersion: component,
+    metricsVersion: 'metrics-v4',
     regression: {
       ...regression,
       mismatches: regression.mismatches.map((row) => ({ ...row, component })),
