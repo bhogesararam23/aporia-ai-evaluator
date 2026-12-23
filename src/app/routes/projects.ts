@@ -14,7 +14,12 @@ import {
 } from '../../core/vocabulary.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
 import { AppError } from '../../errors.ts';
-import { appendAuditEvent, listAuditEvents } from '../../persistence/audit.ts';
+import {
+  appendAuditEvent,
+  countAuditEvents,
+  listAuditEntityTypes,
+  listAuditEvents,
+} from '../../persistence/audit.ts';
 import { listClaims } from '../../persistence/repositories/claims.ts';
 import { listSources } from '../../persistence/repositories/evidence.ts';
 import {
@@ -54,6 +59,9 @@ import {
 } from '../views/components.ts';
 import { html, type Html } from '../views/html.ts';
 import { layout, projectNav } from '../views/layout.ts';
+import { pageOf, pagination } from '../views/pagination.ts';
+
+const ACTIVITY_PAGE_SIZE = 100;
 
 function page(
   title: string,
@@ -846,7 +854,21 @@ export const projectRoutes: RouteDefinition[] = [
     handler: (context) => {
       const projectId = context.params['projectId'] ?? '';
       const detail = getProjectOrThrow(context.deps.db, projectId);
-      const events = listAuditEvents(context.deps.db, projectId, { limit: 100 });
+      const { db } = context.deps;
+      const types = listAuditEntityTypes(db, projectId);
+      const requested = context.url.searchParams.get('type') ?? '';
+      const entityType = types.includes(requested) ? requested : undefined;
+      const filter = entityType === undefined ? {} : { entityType };
+      const paging = pageOf(
+        context.url.searchParams.get('page'),
+        countAuditEvents(db, projectId, filter),
+        ACTIVITY_PAGE_SIZE,
+      );
+      const events = listAuditEvents(db, projectId, {
+        ...filter,
+        limit: ACTIVITY_PAGE_SIZE,
+        offset: paging.offset,
+      });
       const body = html`
         ${pageHeader(
           'Activity log',
@@ -859,10 +881,21 @@ export const projectRoutes: RouteDefinition[] = [
                 'Events are recorded when records are created or changed.',
               )
             : html`
+                <form class="filter-form" method="get" action="/projects/${projectId}/activity">
+                  ${selectField({
+                    name: 'type',
+                    label: 'Kind of record',
+                    value: entityType ?? '',
+                    includeBlank: 'All',
+                    options: types.map((type) => ({ value: type, label: humanize(type) })),
+                  })}
+                  ${submitButton('Show', 'secondary')}
+                </form>
                 <div class="table-wrap">
                   <table>
                     <caption>
-                      Most recent 100 events in ${detail.project.name}
+                      ${entityType === undefined ? 'All events' : `${humanize(entityType)} events`}
+                      in ${detail.project.name}, newest first
                     </caption>
                     <thead>
                       <tr>
@@ -893,10 +926,13 @@ export const projectRoutes: RouteDefinition[] = [
                     </tbody>
                   </table>
                 </div>
-                <p class="small muted">
-                  Showing ${events.length} event(s), newest first. The full project export includes
-                  up to 500 recent events.
-                </p>
+                ${pagination(paging, (page) => {
+                  const query = new URLSearchParams({
+                    ...(entityType === undefined ? {} : { type: entityType }),
+                    page: String(page),
+                  });
+                  return `/projects/${projectId}/activity?${query.toString()}`;
+                })}
               `
         }
       `;

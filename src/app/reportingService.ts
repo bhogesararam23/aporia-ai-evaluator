@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { countAuditEvents, listAuditEvents } from '../persistence/audit.ts';
+import { countAuditEvents, exportAuditEvents, listAuditEvents } from '../persistence/audit.ts';
 import { getClaimOrThrow, listClaims } from '../persistence/repositories/claims.ts';
 import {
   listPropositionAssessments,
@@ -600,7 +600,7 @@ export function exportProject(
     // measurements behind it. Additive, so every v1 key keeps its meaning.
     findings: listFindings(db, projectId),
     achievements: exportAchievements(db, projectId),
-    auditEvents: listAuditEvents(db, projectId, { limit: 500 }),
+    auditEvents: exportAuditEvents(db, projectId),
     auditEventCount: countAuditEvents(db, projectId),
   };
 }

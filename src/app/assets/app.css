@@ -535,6 +535,19 @@ legend {
   margin-top: 1rem;
 }
 
+.filter-form,
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+
+.filter-form .field {
+  margin: 0;
+}
+
 .form-narrow {
   max-width: 680px;
 }
