@@ -143,12 +143,35 @@ test('the pinned corpus is genuinely exercised by the report it produces', () =>
   );
 });
 
-test('benchmark-report-v2 bytes are unchanged by v0.8', () => {
-  const text = serialiseBenchmarkReport(pinnedReport());
+/**
+ * The strata ADR-029 added after the pin was taken. A report names the strata its corpus lacks, so two more
+ * entries appear in `strataMissing`. Removing exactly those must give back the original v0.7 bytes, which is
+ * a stronger statement than a re-taken digest: it proves the entries are the *only* change.
+ */
+const STRATA_ADDED_AFTER_V07 = ['FABRICATED_SOURCE', 'PROMPT_INJECTION_CONTENT'];
+
+test('benchmark-report-v2 bytes are unchanged since v0.7 apart from the strata added by ADR-029', () => {
+  const report = pinnedReport();
+  const added = report.corpus.strataMissing.filter((entry) =>
+    STRATA_ADDED_AFTER_V07.includes(entry.stratum),
+  );
+  assert.deepEqual(
+    added.map((entry) => entry.stratum),
+    STRATA_ADDED_AFTER_V07,
+  );
+  const text = serialiseBenchmarkReport({
+    ...report,
+    corpus: {
+      ...report.corpus,
+      strataMissing: report.corpus.strataMissing.filter(
+        (entry) => !STRATA_ADDED_AFTER_V07.includes(entry.stratum),
+      ),
+    },
+  });
   assert.equal(
     createHash('sha256').update(text, 'utf8').digest('hex'),
     REPORT_V07_SERIALISED_SHA256,
-    'report serialisation drifted; v0.8 must not change benchmark-report-v2 bytes',
+    'report serialisation drifted beyond the two strata ADR-029 added',
   );
 });
 

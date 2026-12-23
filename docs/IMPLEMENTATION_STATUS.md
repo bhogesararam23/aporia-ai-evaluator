@@ -142,6 +142,12 @@ This matrix records what is actually implemented and verified in this repository
 | `benchmark-report-v2` left byte-frozen | Implemented / Validated (merged) | No field added and no key reordered; the digest pinned from the merged v0.7 code path is asserted on every run, and the binding lives in the receipt instead | `benchmark-report-compatibility` |
 | Byte ceilings unified across commands | Implemented / Validated (merged, deliberate behaviour change) | The per-file ceiling the harness already applied now applies to `benchmark:case` and `benchmark:release` too; no limit was loosened | `benchmark-corpus-io-cli` (same refusal words on all three) |
 
+### After v0.8 (ADR-029; on a branch, not merged)
+
+| Capability | Status | Implementation | Verification |
+|---|---|---|---|
+| Fabricated-source and prompt-injection strata | Implemented / Validated; no real case exists | Two entries appended to `BENCHMARK_STRATA` in `src/benchmark/types.ts`; `STRATA-DRIFT` in `verifyRunRecord` | `tests/unit/benchmark-adversarial-strata.test.ts`, `tests/unit/benchmark-report-compatibility.test.ts` |
+
 ## 2. Product requirement mapping
 
 | Requirement | Status | Notes |
@@ -220,6 +226,7 @@ The broader Product Requirements acceptance criterion that includes “run at le
 | ADR-026 benchmark review workflow | Implemented and merged as v0.6, **Proposed** — awaiting owner review | Blinded reviewer packets bound to a stable content hash, separate submissions, all-or-nothing merge that refuses stale/duplicate/mismatched/out-of-vocabulary input without editing gold, per-subject disagreement that never manufactures consensus, and a corpus readiness audit that keeps `accuracyClaimable: false`. New *artifact* versions only — the `benchmark-case-v1`/`v2` contract and `benchmark-report` are unchanged, so no corpus migration and no default change | `tests/unit/benchmark-review-*.test.ts`, `tests/integration/benchmark-review-cli.test.ts` |
 | ADR-027 review provenance and corpus releases | Implemented and merged as v0.7, **Proposed** — awaiting owner review | `tests/unit/benchmark-release.test.ts`, `tests/integration/benchmark-review-lifecycle.test.ts`, `tests/integration/benchmark-batch-cli.test.ts` |
 | ADR-028 release-bound execution and artifact I/O | Implemented and merged as v0.8, **Proposed** — awaiting owner review | `tests/integration/benchmark-execution-lifecycle.test.ts`, `tests/unit/benchmark-verify-record.test.ts`, `tests/unit/benchmark-artifact-io.test.ts` |
+| ADR-029 adversarial benchmark strata | Implemented on a branch, **Proposed** — awaiting owner review | `tests/unit/benchmark-adversarial-strata.test.ts` |
 
 The ADRs remain **Proposed** in the index pending owner review; implementation does not equal owner acceptance.
 
@@ -235,7 +242,7 @@ The ADRs remain **Proposed** in the index pending owner review; implementation d
 
 ## 7. Next steps
 
-1. Owner review and acceptance or modification of ADRs 008–028. ADR-018 through ADR-024 and the new ADR-026, ADR-027 and ADR-028 are still **Proposed**, and v0.4–v0.8 did not change that; implementation is not approval.
+1. Owner review and acceptance or modification of ADRs 008–029. ADR-018 through ADR-024 and the new ADR-026, ADR-027 and ADR-028 are still **Proposed**, and v0.4–v0.8 did not change that; implementation is not approval.
 2. Use the v0.6 review workflow (ADR-026) to recruit real reviewed benchmark cases: issue blinded packets, collect at least two independent operator-asserted reviewers per high-impact subject, merge the submissions, and record observed disagreement and human adjudication. Until that material exists no accuracy figure can be stated, and the harness and the audit will both keep saying so.
 3. Owner decision on ADR-025: `evidence-aggregation-v2` is implemented and tested behind the versioned entry point, but `evidence-aggregation-v1` remains the default, so material recorded under two identifiers, or as `RELATED`, still counts twice in live reports until the owner accepts the ADR and flips `EVIDENCE_RULE_VERSION`. ADR-025 also describes verdict changes the implemented rule cannot produce; see [Project State and Handoff §7](PROJECT_STATE_AND_HANDOFF.md) before deciding.
 4. Add screen-reader, mobile and cross-browser testing. `npm run verify:workflow` is now executed by CI on Node 24 across Ubuntu, Windows and macOS (see the session reports for the per-job results), so the remaining gap is assistive-technology and browser checking, which no automated job here performs.

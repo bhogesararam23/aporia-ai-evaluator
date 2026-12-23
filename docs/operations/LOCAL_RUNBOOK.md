@@ -260,7 +260,7 @@ npm run benchmark -- --corpus ./corpus-final \
 npm run benchmark:verify -- --record ./reports/run-one.record.json \
   --corpus ./corpus-final --manifest ./releases/release-one.json --report ./reports/run-one.json
 #    VERIFIED, or it names every field that no longer agrees: MANIFEST-TAMPERED, CORPUS-DRIFTED,
-#    REPORT-CONTENT, REPORT-TEXT, VERSION-DRIFT, CASE-COUNT, INCOMPLETE-ARTIFACT.
+#    REPORT-CONTENT, REPORT-TEXT, VERSION-DRIFT, STRATA-DRIFT, CASE-COUNT, INCOMPLETE-ARTIFACT.
 ```
 
 An unbound run (`--release` omitted) still works and still produces a receipt, which records `releaseId: null`

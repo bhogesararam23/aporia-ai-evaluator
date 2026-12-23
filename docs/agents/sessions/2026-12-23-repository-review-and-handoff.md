@@ -66,3 +66,40 @@ Resume from [Project State and Handoff](../../PROJECT_STATE_AND_HANDOFF.md), §7
 
 ## 11. Integrity statement
 This report records actions observed in this session. No review, approval, reviewer, label or accuracy result is claimed.
+
+## 12. Continuation (2026-12-23) — adversarial strata and CI actions
+
+Appended after the first part was pushed as `6d7754f` in draft PR #12. Where §2, §4, §5 and §8 say no code or CI file changed, no
+ADR was created, and the stratum was missing, this section supersedes them.
+
+**Request.** The owner asked to "add the missing benchmark category and continue".
+
+**Acceptance criteria.** The coverage gate notices when either kind of case is absent; existing cases and releases still
+verify; the v0.7 report pin still holds for everything else; all gates pass.
+
+**Changes.**
+- `src/benchmark/types.ts`: `FABRICATED_SOURCE` and `PROMPT_INJECTION_CONTENT` appended.
+- `src/benchmark/execution.ts`: receipt verification reports `STRATA-DRIFT`.
+- `tests/unit/benchmark-adversarial-strata.test.ts`: added, four tests.
+- `tests/unit/benchmark-report-compatibility.test.ts`: the pin test now removes exactly the two new entries and must
+  reproduce the original v0.7 digest. The digest itself was not changed.
+- ADR-029 (Proposed), rubric §4.5, and the status, limitation, testing, runbook, benchmarking and handoff documents.
+- `.github/workflows/ci.yml`: `actions/checkout` and `actions/setup-node` from v4 to v7, in a separate commit.
+
+**Decision within scope.** Two strata rather than one, for the reason in ADR-029.
+
+**Found while writing the rubric.** No citation label fits a source that does not exist. Recorded as an open question in
+ADR-029, not changed, because it alters metric semantics.
+
+**Validation.** The new and amended tests failed before the implementation (5 failing) and pass after it. On Linux x64,
+Node v24.24.0: 685 unit and 392 integration tests pass, none skipped; typecheck, lint, format and boundaries pass;
+workflow 25 of 25. The action versions can only be exercised by hosted CI, whose result is recorded in PR #12.
+
+**External sources**, checked 2026-12-23: the release pages of
+[actions/checkout](https://github.com/actions/checkout/releases) (latest v7.0.1) and
+[actions/setup-node](https://github.com/actions/setup-node/releases) (latest v7.2.0), and GitHub's
+[notice that Node 20 is no longer available to actions](https://github.blog/changelog/2026-09-24-node-20-is-no-longer-available-in-github-actions/).
+The checkout v5 and v6 notes were not on the page read. This workflow sets `cache: npm` explicitly and does not use the
+pull-request triggers that checkout v7 restricts.
+
+**Not done.** No benchmark case was written. Output-path locking and accessibility testing were not started.

@@ -2,7 +2,7 @@
 
 - Status: Current-state summary, checked against the code and a live run
 - Snapshot date: 2026-12-23
-- Snapshot commit: `aa73819` (`main`, merge of PR #11, local core v0.8)
+- Snapshot commit: `aa73819` (`main`, merge of PR #11, local core v0.8), plus the ADR-029 change described in §7
 - Audience: whoever picks this repository up next, human or agent
 
 Read this first, then follow the links. It summarises; it does not govern. If it conflicts with an accepted ADR, the
@@ -54,9 +54,9 @@ The second part has never been used on real material. **No reviewed case exists,
 | `src/app` | HTTP pipeline, 92 routes, views, orchestration | 12,882 |
 | `src/reporting` | Immutable report snapshots, JSON/CSV and achievement exports | 2,049 |
 | `src/website` | Analysis of HTML the operator supplies; never fetches | 977 |
-| `src/benchmark` | Case contract, review workflow, scoring, releases, run receipts. Pure | 5,597 |
+| `src/benchmark` | Case contract, review workflow, scoring, releases, run receipts. Pure | 5,617 |
 | `scripts` | Command-line tools; the only disk access for benchmark work | 5,031 |
-| `tests` | 126 test files, 1,073 tests | — |
+| `tests` | 127 test files, 1,077 tests | — |
 | `apps`, `packages`, `commercial` | READMEs marking intended boundaries. **No code** | — |
 
 `scripts/check-boundaries.ts` enforces the import directions. Good places to start reading:
@@ -114,12 +114,12 @@ Repository facts at the same date: `main` has **no branch protection and no rule
 recorded review, and no license is declared. The process documents therefore describe conventions, not enforced
 controls.
 
-**Merged is not accepted.** ADR-001 to ADR-007 are accepted. ADR-008 to ADR-028, which cover all of the
+**Merged is not accepted.** ADR-001 to ADR-007 are accepted. ADR-008 to ADR-029, which cover all of the
 implementation, are still Proposed.
 
 ## 7. Issues found while preparing this document
 
-These need a decision or a scoped change. They are recorded here, not fixed.
+Issue 1 and the open part of issue 2 need an owner decision.
 
 1. **ADR-025 misstates its own effect.** Its Context and Consequences say `evidence-aggregation-v2` will move some
    propositions from supported to partially supported or insufficient. The code cannot do that: status is derived only
@@ -129,30 +129,28 @@ These need a decision or a scoped change. They are recorded here, not fixed.
    proposition supported only by a `RELATED` source still reads `SUPPORTED_WITHIN_SCOPE`, "across 0 distinct
    sources". **The owner should decide which behaviour was intended before accepting it.** The benchmark's
    `ruleStatusDisagreements` list will stay empty for the same reason.
-2. **One planned benchmark category is missing.**
-   [Benchmarking and Validation](evaluator/BENCHMARKING_AND_VALIDATION.md) §2 item 13 asks for fabricated sources and
-   prompt-injection cases. None of the 16 strata in `src/benchmark/types.ts` covers them, so a corpus can pass the
-   coverage gate without any. Adding one changes the strata gate, so it needs an ADR and should happen before corpus
-   collection starts.
-3. **CI actions need updating.** `actions/checkout@v4` and `actions/setup-node@v4` carried a Node 20 deprecation
-   notice, as recorded in the v0.8 report. This is a small tooling-only change.
+2. **A planned benchmark category was missing; now added.** Fabricated sources and prompt injection are two required
+   strata, 18 in all ([ADR-029](agents/adrs/ADR-029-adversarial-benchmark-strata.md)). Still open: **no label means "the
+   cited source does not exist"**, so an AI answer that invents citations is not penalised by the citation-support rate.
+   Fixing that changes metric semantics and needs a new metrics version.
+3. **CI actions were on a retired Node runtime; now updated** to `actions/checkout@v7` and `actions/setup-node@v7`.
 
 ## 8. What to do next
 
 **Decisions only the owner can make**
 
 1. ADR-025: status-changing rule, count-only rule, or stay on v1 (issue 1 above).
-2. Accept, amend or reject ADR-008 to ADR-028. ADR-028 also lists three open questions.
-3. Whether to protect `main`, choose a license, and set the application version.
-4. Whether publication or provider integration is authorised. Both are out of scope until a new ADR says otherwise.
+2. How to score a citation to a source that does not exist (issue 2 above).
+3. Accept, amend or reject ADR-008 to ADR-029. ADR-028 also lists three open questions.
+4. Whether to protect `main`, choose a license, and set the application version.
+5. Whether publication or provider integration is authorised. Both are out of scope until a new ADR says otherwise.
 
 **The work that matters most** is a real reviewed benchmark corpus. The tooling is ready; it needs real cases with
 permission to store them and at least two human reviewers. An agent can prepare templates and run the tools. It must
-not write the labels, reviewer names or timestamps. Settle issue 2 first.
+not write the labels, reviewer names or timestamps. Decide item 2 first if fabricated-citation cases are to be scored.
 
 **Engineering that can proceed without a product decision**
 
-- Update the CI actions.
 - Lock output paths so two benchmark commands cannot publish to the same place at once.
 - Run a keyboard, screen-reader, mobile and cross-browser accessibility check. Only automated structural checks exist.
 

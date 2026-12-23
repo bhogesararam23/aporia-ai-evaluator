@@ -22,7 +22,8 @@ This document prevents the implementation from being mistaken for the complete p
 
 ## 3. Evaluator validity is not established
 
-- One planned case category has no stratum: fabricated sources and prompt-injection content (Benchmarking and Validation §2 item 13), so the coverage gate cannot notice its absence.
+- Fabricated-source and prompt-injection cases are now required strata (ADR-029), but none has been collected. No label means "the cited source does not exist": the closest, `METADATA_MISSING`, leaves the denominator, so an answer that invents citations is not penalised by the citation-support rate.
+- A run receipt written before ADR-029 does not verify on a later build; `benchmark:verify` reports `STRATA-DRIFT`.
 - No human-reviewed gold set, benchmark, inter-rater study, calibration, or independent validation has been completed.
 - The evidence rule is transparent but unvalidated; the quality of its output depends on human classification quality.
 - Human reviewer labels are asserted local labels, not authenticated identities.

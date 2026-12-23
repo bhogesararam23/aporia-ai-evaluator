@@ -12,7 +12,7 @@ a benchmark becomes decoration.
 
 | Section | Implemented | Not implemented |
 | --- | --- | --- |
-| 2. Strata | 16 required strata, enforced by `src/benchmark/validate.ts`; a corpus missing one fails the run unless `--allow-partial-strata`, and the absence is printed either way | Any real case material. There is no gold corpus in this repository. |
+| 2. Strata | 18 required strata (the last two, fabricated source and prompt-injection content, added by [ADR-029](../agents/adrs/ADR-029-adversarial-benchmark-strata.md)), enforced by `src/benchmark/validate.ts`; a corpus missing one fails the run unless `--allow-partial-strata`, and the absence is printed either way | Any real case material. There is no gold corpus in this repository. |
 | 3. Gold labels | Case contract `benchmark-case-v2`: provenance and authorisation, named reviewers, per-dimension gold labels with rationale and subject, reviewer labels retained separately, scoped adjudications. Since v0.6, the offline review workflow (§3.4) issues blinded packets, safely merges separate submissions, reports disagreement per subject, and audits corpus readiness — all as new *artifact* versions, with the case contract and report unchanged. | Independent review. The application has no authentication, so reviewer identity is operator-asserted. Two names agreeing is not proof two people reviewed. And no gold corpus exists yet — the workflow runs the review; it does not perform one. |
 | 4. Performance measures | Per-class precision/recall, confusion matrices, macro-F1 with an explicit reason when withheld, per-dimension and per-label reporting, no composite score | Confidence intervals, calibration, class-balance reporting. Sample sizes in any plausible local corpus are too small to justify either. |
 | 5. Ablation | Version-aware deterministic regression of `evidence-aggregation-v1` **and** `-v2` (verdict plus corroborating-source count) over a frozen input pack, plus metric-formula checks. Duplicate-source counting and canonical-URI collapse are expressible and tested since v2. | Model-assisted classification comparison, query-generation strategies, citation extraction, multilingual processing, contradiction detection. None of these are components that exist yet. |
@@ -210,7 +210,7 @@ repository, not a plan:
 - **Replay and verification.** `npm run benchmark:verify` re-reads the corpus and manifest through the same
   bounded loader, re-runs the binding, re-scores through `composeRunReport` — the one pipeline the harness itself
   uses, so a replay cannot drift from the run it attests — and compares field by field: `MANIFEST-TAMPERED`,
-  `CORPUS-DRIFTED`, `REPORT-CONTENT`, `REPORT-TEXT`, `VERSION-DRIFT`, `CASE-COUNT`, `RECORD-BOUND-STATE`,
+  `CORPUS-DRIFTED`, `REPORT-CONTENT`, `REPORT-TEXT`, `VERSION-DRIFT`, `STRATA-DRIFT`, `CASE-COUNT`, `RECORD-BOUND-STATE`,
   `INCOMPLETE-ARTIFACT`.
 
 Two report identities, deliberately. `benchmark-report-v2` was left **byte-for-byte unchanged** — the binding
