@@ -1,5 +1,8 @@
 import { isUnresolvedDispute } from '../../core/disputes.ts';
 import { listDisputes } from '../../persistence/repositories/disputes.ts';
+import { parseReviewInterval, REVIEW_INTERVALS, sourceStanding } from '../../core/sourceReview.ts';
+import { latestSourceChecks } from '../../persistence/repositories/sourceChecks.ts';
+import { sourceCheckBadge } from '../views/sourceReview.ts';
 import { newDisputePath } from '../views/disputes.ts';
 import { validateSourceInput } from '../../core/inputs.ts';
 import {
@@ -145,7 +148,26 @@ export const sourceRoutes: RouteDefinition[] = [
     handler: (context) => {
       const projectId = context.params['projectId'] ?? '';
       const detail = getProjectOrThrow(context.deps.db, projectId);
-      const sources = listSources(context.deps.db, projectId);
+      const allSources = listSources(context.deps.db, projectId);
+      const checks = latestSourceChecks(context.deps.db, projectId);
+      const intervalDays = parseReviewInterval(context.url.searchParams.get('days'));
+      const standings = new Map(
+        allSources.map((source) => [
+          source.id,
+          sourceStanding({
+            retrievedAt: source.retrievedAt,
+            latestCheck: checks.get(source.id) ?? null,
+            now: context.now,
+            intervalDays,
+          }),
+        ]),
+      );
+      const toReview = allSources.filter((source) => {
+        const standing = standings.get(source.id);
+        return standing?.due === true || standing?.needsAttention === true;
+      });
+      const dueOnly = context.url.searchParams.get('review') === 'due';
+      const sources = dueOnly ? toReview : allSources;
       const disputed = new Set(
         listDisputes(context.deps.db, projectId)
           .filter((entry) => entry.subjectType === 'SOURCE' && isUnresolvedDispute(entry.status))
@@ -160,7 +182,7 @@ export const sourceRoutes: RouteDefinition[] = [
           >`,
         )}
         ${
-          sources.length === 0
+          allSources.length === 0
             ? emptyState(
                 'No sources recorded',
                 'Add the primary artifact, official record, independent report, or other material you actually inspected.',
@@ -169,6 +191,31 @@ export const sourceRoutes: RouteDefinition[] = [
                 >`,
               )
             : html`
+                <form class="filter-form" method="get" action="/projects/${projectId}/sources">
+                  ${selectField({
+                    name: 'review',
+                    label: 'Show',
+                    value: dueOnly ? 'due' : 'all',
+                    options: [
+                      { value: 'all', label: 'All sources' },
+                      { value: 'due', label: 'Due another look' },
+                    ],
+                  })}
+                  ${selectField({
+                    name: 'days',
+                    label: 'Due after',
+                    value: String(intervalDays),
+                    options: REVIEW_INTERVALS.map((days) => ({
+                      value: String(days),
+                      label: `${String(days)} days`,
+                    })),
+                  })}
+                  ${submitButton('Show', 'secondary')}
+                </form>
+                <p>
+                  ${toReview.length} of ${allSources.length} not looked at for ${intervalDays} days,
+                  or changed when last checked.
+                </p>
                 <div class="table-wrap">
                   <table>
                     <caption>
@@ -179,7 +226,7 @@ export const sourceRoutes: RouteDefinition[] = [
                         <th scope="col">Title</th>
                         <th scope="col">Type (recorded)</th>
                         <th scope="col">Independence (recorded)</th>
-                        <th scope="col">Retrieved</th>
+                        <th scope="col">Last looked at</th>
                         <th scope="col">Link</th>
                       </tr>
                     </thead>
@@ -188,7 +235,9 @@ export const sourceRoutes: RouteDefinition[] = [
                         (source) => html`
                           <tr>
                             <td>
-                              <strong>${source.title}</strong>
+                              <a href="/projects/${projectId}/sources/${source.id}"
+                                ><strong>${source.title}</strong></a
+                              >
                               ${
                                 source.publisher === null && source.author === null
                                   ? ''
@@ -213,7 +262,16 @@ export const sourceRoutes: RouteDefinition[] = [
                             </td>
                             <td>${SOURCE_TYPE_LABELS[source.sourceType]}</td>
                             <td>${SOURCE_INDEPENDENCE_LABELS[source.independence]}</td>
-                            <td>${formatDateTime(source.retrievedAt)}</td>
+                            <td>
+                              ${formatDateTime(standings.get(source.id)?.lastSeenAt ?? source.retrievedAt)}
+                              ${
+                                checks.has(source.id)
+                                  ? html`<div>
+                                      ${sourceCheckBadge(checks.get(source.id)?.outcome ?? 'INCONCLUSIVE')}
+                                    </div>`
+                                  : ''
+                              }
+                            </td>
                             <td>${externalUrl(source.canonicalUri)}</td>
                           </tr>
                         `,
@@ -222,7 +280,7 @@ export const sourceRoutes: RouteDefinition[] = [
                   </table>
                 </div>
                 <p class="small muted">
-                  Retrieval time records when you inspected the source. Aporia did not fetch it.
+                  The time is when somebody recorded looking at the source. Aporia did not fetch it.
                   Independence and source type are reviewer records, not verified properties; a
                   source recorded as independent has not been checked by Aporia.
                 </p>

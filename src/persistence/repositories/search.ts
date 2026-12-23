@@ -65,7 +65,7 @@ const SOURCES: Record<SearchKind, SearchSource> = {
       WHERE c.project_id = ? ORDER BY p.rowid DESC`,
   },
   SOURCE: {
-    sql: `SELECT 'sources' AS path, title, author, publisher, canonical_uri, notes
+    sql: `SELECT 'sources/' || id AS path, title, author, publisher, canonical_uri, notes
       FROM sources WHERE project_id = ? ORDER BY rowid DESC`,
   },
   EVIDENCE: {

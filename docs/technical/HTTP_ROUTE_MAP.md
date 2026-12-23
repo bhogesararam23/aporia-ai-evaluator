@@ -40,9 +40,11 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/claims/:claimId/propositions/:propositionId/evidence` | Add evidence and relationship |
 | POST | `/projects/:projectId/claims/:claimId/propositions/:propositionId/assessments` | Add human proposition assessment |
 | POST | `/projects/:projectId/claims/:claimId/propositions/:propositionId/relationships/:relationshipId/supersede` | Supersede relationship with history |
-| GET | `/projects/:projectId/sources` | Source list |
+| GET | `/projects/:projectId/sources` | Source list; `?review=due` and `?days=` show those not looked at lately |
 | GET | `/projects/:projectId/sources/new` | Source entry form |
 | POST | `/projects/:projectId/sources` | Create source |
+| GET | `/projects/:projectId/sources/:sourceId` | One source: as recorded, later checks, the claims resting on it, disputes |
+| POST | `/projects/:projectId/sources/:sourceId/checks` | Record another look at a source; changes no evidence |
 | GET | `/projects/:projectId/query-sets` | Query-set list |
 | GET | `/projects/:projectId/query-sets/new` | Draft query-set form |
 | POST | `/projects/:projectId/query-sets` | Create draft query set |

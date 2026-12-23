@@ -31,6 +31,8 @@ import {
 import type { ValidationIssue } from '../../core/validation.ts';
 import { enumValue } from '../../core/validation.ts';
 import { listSubjectDisputes } from '../../persistence/repositories/disputes.ts';
+import { needsAttention } from '../../core/sourceReview.ts';
+import { latestSourceChecks } from '../../persistence/repositories/sourceChecks.ts';
 import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
 import { AppError } from '../../errors.ts';
 import {
@@ -351,6 +353,7 @@ function evidenceDisplay(
   if (rows.length === 0) {
     return html`<p class="muted">No evidence relationships recorded.</p>`;
   }
+  const checks = latestSourceChecks(context.deps.db, projectId);
   return html`
     <div class="stack">
       <p class="small muted">
@@ -367,7 +370,20 @@ function evidenceDisplay(
               ${SOURCE_TYPE_LABELS[row.source.sourceType]} ·
               ${SOURCE_INDEPENDENCE_LABELS[row.source.independence]}
             </p>
-            <p><strong>${row.source.title}</strong> ${externalUrl(row.source.canonicalUri)}</p>
+            <p>
+              <a href="/projects/${projectId}/sources/${row.source.id}"
+                ><strong>${row.source.title}</strong></a
+              >
+              ${externalUrl(row.source.canonicalUri)}
+            </p>
+            ${
+              needsAttention(checks.get(row.source.id)?.outcome ?? null)
+                ? html`<p class="notice" role="note">
+                    A source of this evidence has changed since it was read.
+                    <a href="/projects/${projectId}/sources/${row.source.id}">See the check</a>
+                  </p>`
+                : ''
+            }
             <p class="small muted">
               Locator: ${row.evidence.locator} · extracted
               ${formatDateTime(row.evidence.extractedAt)}

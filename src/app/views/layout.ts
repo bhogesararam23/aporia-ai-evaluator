@@ -13,6 +13,7 @@ const NOTICES: Record<string, string> = {
   'proposition-added': 'Proposition added.',
   'claim-status': 'Claim status updated.',
   'source-created': 'Source recorded.',
+  'source-checked': 'Check recorded. The source and its evidence are unchanged.',
   'evidence-created': 'Evidence and relationship recorded.',
   'relationship-superseded': 'Evidence relationship superseded. The prior record is retained.',
   'proposition-assessed': 'Reviewed proposition assessment recorded.',
