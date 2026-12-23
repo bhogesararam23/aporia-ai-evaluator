@@ -130,3 +130,26 @@ test('structural mistakes are refused with a reason', () => {
     assert.throws(() => parseXml(source), reason, source);
   }
 });
+
+test('a one-line file is read in time proportional to its size', () => {
+  // Counted rather than timed, so the result does not depend on how busy the machine is.
+  const original = Object.getOwnPropertyDescriptor(String.prototype, 'indexOf');
+  assert.ok(original);
+  const find = original.value as (search: string, from?: number) => number;
+  const scanned = (urls: number): number => {
+    const source = urlset('<url><loc>https://example.com/a</loc></url>'.repeat(urls));
+    let total = 0;
+    String.prototype.indexOf = function (this: string, search: string, from = 0): number {
+      const found = find.call(this, search, from);
+      total += (found === -1 ? this.length : found) - from;
+      return found;
+    };
+    try {
+      parseSitemap(source, null, NOW);
+    } finally {
+      Object.defineProperty(String.prototype, 'indexOf', original);
+    }
+    return total;
+  };
+  assert.ok(scanned(2000) < scanned(1000) * 3, 'doubling the file must not quadruple the work');
+});

@@ -76,10 +76,12 @@ export function parseXml(source: string): XmlElement {
   let position = 0;
   let line = 1;
 
+  // Remembered between tags. Searching afresh each time rescans the rest of a one-line file for every tag in it.
+  let nextNewline = text.indexOf('\n');
   const advance = (end: number): void => {
-    for (let index = text.indexOf('\n', position); index !== -1 && index < end;) {
+    while (nextNewline !== -1 && nextNewline < end) {
       line += 1;
-      index = text.indexOf('\n', index + 1);
+      nextNewline = text.indexOf('\n', nextNewline + 1);
     }
     position = end;
   };
