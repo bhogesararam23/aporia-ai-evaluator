@@ -1,6 +1,7 @@
 # ADR-008: Implement Local Core v0.1 as a Single-Package TypeScript Application
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-28
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-001, ADR-002, ADR-003, ADR-007

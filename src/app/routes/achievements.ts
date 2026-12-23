@@ -1,3 +1,9 @@
+import {
+  assertAchievementUndisputed,
+  listSubjectDisputes,
+  unresolvedAchievementDisputes,
+} from '../../persistence/repositories/disputes.ts';
+import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
 import { validateAchievementDraft, type AchievementDraftRaw } from '../../core/achievements.ts';
 import { requiredText } from '../../core/validation.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
@@ -186,7 +192,7 @@ function renderPreview(
   approvalValues: Values = new Map(),
   status = 200,
 ) {
-  const body = achievementPreview({
+  const preview = achievementPreview({
     projectId,
     achievement,
     revision,
@@ -194,6 +200,25 @@ function renderPreview(
     approvalIssues,
     approvalValues,
   });
+  const blocking = unresolvedAchievementDisputes(context.deps.db, projectId, achievement.id);
+  const body = html`
+    ${openDisputeNotice(projectId, blocking)}
+    ${
+      blocking.length === 0
+        ? ''
+        : html`<p>
+            This record cannot be approved or exported until every dispute above, including disputes
+            of its claims, is decided or withdrawn.
+          </p>`
+    }
+    ${preview}
+    ${disputePanel({
+      projectId,
+      subjectType: 'ACHIEVEMENT',
+      subjectId: achievement.id,
+      disputes: listSubjectDisputes(context.deps.db, projectId, 'ACHIEVEMENT', achievement.id),
+    })}
+  `;
   return htmlResponse(
     page(revision.title, body, projectId, context.url.searchParams.get('notice')),
     status,
@@ -210,7 +235,9 @@ function firstIssue(error: unknown, field: string): ValidationIssue[] {
 function exportInput(
   revision: AchievementRevisionRecord,
   achievement: AchievementRecord,
+  context: RequestContext,
 ): AchievementExportInput {
+  assertAchievementUndisputed(context.deps.db, achievement.projectId, achievement.id);
   if (revision.approval === null) {
     throw new AppError('CONFLICT', 'Approve the current revision before exporting.');
   }
@@ -263,7 +290,12 @@ function listPage(context: RequestContext, projectId: string) {
             >`,
           )
         : html`
-            <div class="table-wrap">
+            <div
+              class="table-wrap"
+              tabindex="0"
+              role="region"
+              aria-label="Achievement records in ${project.project.name}"
+            >
               <table>
                 <caption>
                   Achievement records in ${project.project.name}
@@ -460,7 +492,7 @@ export const achievementRoutes: RouteDefinition[] = [
       if (achievement.currentRevision === null) {
         throw new AppError('CONFLICT', 'The achievement has no current revision.');
       }
-      const input = exportInput(achievement.currentRevision, achievement);
+      const input = exportInput(achievement.currentRevision, achievement, context);
       const html = renderAchievementHtml(input);
       appendAuditEvent(context.deps.db, {
         projectId,
@@ -488,7 +520,7 @@ export const achievementRoutes: RouteDefinition[] = [
       if (achievement.currentRevision === null) {
         throw new AppError('CONFLICT', 'The achievement has no current revision.');
       }
-      const input = exportInput(achievement.currentRevision, achievement);
+      const input = exportInput(achievement.currentRevision, achievement, context);
       const jsonLd = renderAchievementJsonLd(input);
       appendAuditEvent(context.deps.db, {
         projectId,

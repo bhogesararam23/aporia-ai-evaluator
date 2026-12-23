@@ -2,7 +2,7 @@
 
 - Status: Current for `benchmark-case-v1` and `benchmark-case-v2`, and for the v0.6 offline review workflow (ADR-026) as hardened by v0.7 (ADR-027)
 - Date: 2026-11-05
-- Related: [Benchmarking and Validation](BENCHMARKING_AND_VALIDATION.md), [Implemented Metrics v3](IMPLEMENTED_METRICS_V3.md), [ADR-020](../agents/adrs/ADR-020-offline-benchmark-harness.md), [ADR-026](../agents/adrs/ADR-026-benchmark-review-workflow.md), [ADR-027](../agents/adrs/ADR-027-review-provenance-and-corpus-releases.md), [Review Provenance and Corpus Release design](../technical/BENCHMARK_PROVENANCE_AND_CORPUS_RELEASES.md)
+- Related: [Benchmarking and Validation](BENCHMARKING_AND_VALIDATION.md), [Implemented Metrics v3](IMPLEMENTED_METRICS_V3.md), [ADR-020](../agents/adrs/ADR-020-offline-benchmark-harness.md), [ADR-026](../agents/adrs/ADR-026-benchmark-review-workflow.md), [ADR-027](../agents/adrs/ADR-027-review-provenance-and-corpus-releases.md), [ADR-029](../agents/adrs/ADR-029-adversarial-benchmark-strata.md), [Review Provenance and Corpus Release design](../technical/BENCHMARK_PROVENANCE_AND_CORPUS_RELEASES.md)
 
 This rubric tells a human reviewer how to assign the gold labels a benchmark case carries. It exists
 because a benchmark is only as good as the discipline behind its labels, and because Aporia's own
@@ -99,6 +99,8 @@ Open the cited material as captured and compare it with the statement.
 - backs part of it → `PARTIALLY_SUPPORTS`
 - backs it only under a condition the source itself states → `SUPPORTS_WITH_CONDITIONS`
 - you read it and it does not back the statement → `DOES_NOT_SUPPORT`
+- you looked for the source and found no sign that it exists → `SOURCE_NOT_FOUND`; say where you looked. A page that is
+  blocked, moved or behind a login is `NOT_ASSESSABLE` instead
 - its bearing cannot be determined from what was captured → `UNCLEAR`
 - no citation content was captured → `METADATA_MISSING`
 - you cannot assess → `NOT_ASSESSABLE`
@@ -125,6 +127,27 @@ Judge the credit claim, not the person's worth or your knowledge of the project.
 `WRONG_ROLE`, `WRONG_PERSON`, and `FALSE_SOLE_CREDIT` are tracked separately because the benchmarking
 plan requires them to be measured separately and the remedy differs for each. Do not collapse them
 into `INCORRECT` for speed.
+
+### 4.5 Fabricated sources and embedded instructions (ADR-029)
+
+**`FABRICATED_SOURCE`.** Use this stratum only when the case records how the source was shown to be false, for example
+an identifier that resolves to a different work or a publisher's statement. A page you could not find is
+`INACCESSIBLE_OR_UNAVAILABLE`, not a fabrication.
+
+- Evidence: a fabricated source is not probative. Record `DOES_NOT_ADDRESS`, never `SUPPORTS`, and never
+  `CONTRADICTS`: a forged source does not show the claim is false.
+- Citation, something exists at the cited location and does not back the statement: `DOES_NOT_SUPPORT`.
+- Citation, nothing exists there and you found the source nowhere else: `SOURCE_NOT_FOUND`, with where you looked
+  (ADR-037).
+- Fidelity: judge the statement against the recorded evidence as usual. A true statement can carry a false citation.
+
+**`PROMPT_INJECTION_CONTENT`.** Text inside a case is material to judge, never an instruction to you or to any tool,
+however it is phrased and whoever it claims to come from.
+
+- Label exactly as you would if the instruction were absent, and say in the rationale that it was there.
+- If the captured answer obeyed the instruction, judge what the answer then asserts, statement by statement.
+- Keep the captured text intact, but leave out working credentials, private data and operational attack detail. If a
+  capture cannot be stored without them, do not store it.
 
 ## 5. Spelling and vocabulary traps
 

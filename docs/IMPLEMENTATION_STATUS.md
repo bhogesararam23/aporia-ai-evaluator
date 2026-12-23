@@ -1,9 +1,9 @@
 # Implementation Status — Local Core
 
 - Status: Implemented and verified against the running application; owner acceptance and release remain pending
-- Date: 2026-11-05
-- Branch: `feat/aporia-v0.8-execution-binding-corpus-io-hardening`
-- Milestones: v0.1–v0.7 are merged to `main` (v0.4 `43ce438`, evidence-corroboration fix PR #7, v0.5 `d941171`, v0.6 `2b1ecab` via PR #9, v0.7 `e72e77a` via PR #10); v0.8 — release-bound benchmark execution, a deterministic run receipt, and corpus/artifact I/O hardening (ADR-028) — is implemented on this feature branch with an open pull request, so it is **not merged and not owner-accepted**. No ADR in this repository has been owner-accepted.
+- Date: 2026-12-23
+- Branch: `main` at `aa73819`
+- Milestones: v0.1–v0.8 are merged to `main` (v0.3 `43ce438` via PR #5, v0.4 `638f0a3` via PR #6, evidence-corroboration fix `6fcfff3` via PR #7, v0.5 `d941171` via PR #8, v0.6 `2b1ecab` via PR #9, v0.7 `e72e77a` via PR #10, v0.8 `aa73819` via PR #11). v0.9 is on the branch of draft PR #12. ADR-008 to ADR-038 were accepted on 2026-12-23 by delegation, ADR-025 in part; see [Delegated decisions](agents/DELEGATED_DECISIONS_2026-12-23.md).
 - Scope: local-first evidence evaluation without provider, cloud, crawler, or publishing integrations
 
 This matrix records what is actually implemented and verified in this repository. “Validated” means the named local check ran successfully; it does not mean an external review, production deployment, or provider validation occurred. The existing documents remain the requirements source of truth.
@@ -19,7 +19,7 @@ This matrix records what is actually implemented and verified in this repository
 | Sources and provenance | Implemented / Validated | Source descriptor, access route, retrieval time, type, independence, notes; no remote retrieval | Schema, repository, and evidence tests |
 | Evidence items and locators | Implemented / Validated | User-supplied excerpt, locator, extraction method/time, SHA-256 digest, fixed provenance | Schema and repository tests |
 | Supporting/contradictory evidence | Implemented / Validated | Active relationships coexist; one active pair; supersession retains history | Core, schema, repository, claim workflow tests |
-| Deterministic evidence rule | Implemented / Validated | `evidence-aggregation-v1` with explicit precedence/caveats | Core evidence tests and report tests |
+| Deterministic evidence rule | Implemented / Validated | `evidence-aggregation-v2` with explicit precedence/caveats; `v1` kept for older reports | Core evidence tests and report tests |
 | Human proposition assessment | Implemented / Validated | Append-only versions, rationale, reviewer, evidence snapshot; disagreement with rule is visible | Schema, repository, report tests |
 | Versioned query sets | Implemented / Validated | Draft/approved, per-name versions, frozen approved text, clone for retest | Repository, query set HTTP workflow tests |
 | Manual evaluation runs | Implemented / Validated | Frozen query-set/config snapshots, open/finalized/cancelled, immutable terminal state | Schema, repository, run workflow tests |
@@ -43,7 +43,7 @@ This matrix records what is actually implemented and verified in this repository
 | Server-rendered UI | Implemented / Validated | Complete claim/evidence/query/run/audit/report workflows, empty/error states, forms | HTTP, workflow, and accessibility tests |
 | Local security controls | Implemented / Validated | Loopback binding, Host/Origin/CSRF, CSP, body/upload limits, escaping, safe URLs, parameterized SQL | Config, security, body, HTTP, view, audit tests |
 | Documentation and runbook | Implemented / Validated | Architecture, schema, metrics, testing, limitations, operations, README | Link check, docs tests, and manual review |
-| CI quality gate | Implemented / Validated | GitHub Actions runs `npm ci` and `npm run check` on Node 24 | Hosted runs 40773185352 (`38d3006`) and 40775144790 (`4dae6ce`) succeeded; the v0.4 checkpoints recorded in the session report are cited there per push |
+| CI quality gate | Implemented / Validated | GitHub Actions runs `npm run check` and, since v0.5, `npm run verify:workflow` on Node 24 across Linux, macOS and Windows | Hosted runs 40773185352 (`38d3006`) and 40775144790 (`4dae6ce`) succeeded; the v0.4 checkpoints recorded in the session report are cited there per push |
 
 ### v0.3 additions
 
@@ -81,7 +81,7 @@ This matrix records what is actually implemented and verified in this repository
 | v0.3 → v0.4 upgrade and backup lifecycle with populated data | Implemented / Validated | A populated v0.3 database upgraded in place keeps its stored snapshots readable, the manifest counts the v0.4 tables, restore into an empty directory works, and restore over live data is refused without `--replace --confirm` | `tests/integration/upgrade-v03-to-v04.test.ts`, `tests/integration/backup-restore.test.ts`, `tests/integration/backup-cli.test.ts` |
 | Portable record carries remediation | Implemented / Validated | `project-export-v2` adds findings with their status history, references and recorded comparisons | `tests/integration/project-export-findings.test.ts`, `scripts/local-workflow.ts` step 21 |
 | Rendered form actions resolve | Implemented / Validated | Every form on 24 reachable pages is checked against the registered routes, and the workspace's link, mapping, assessment, revise, void and both supersede forms are submitted through the action the page rendered. This is what found the two 404 defects | `tests/integration/form-actions.test.ts` |
-| Whole-workflow verification against the running app | Implemented / Validated | `npm run verify:workflow` drives §6's 24 steps through the served forms against a fresh temporary data directory, then backs up, verifies, restores elsewhere, restarts and reads everything back | 25 entries passed, 0 failed, 0 not-run on 2026-11-02 (Windows x64, Node v24.13.1); not run in CI |
+| Whole-workflow verification against the running app | Implemented / Validated | `npm run verify:workflow` drives §6's 24 steps through the served forms against a fresh temporary data directory, then backs up, verifies, restores elsewhere, restarts and reads everything back | 25 entries passed, 0 failed, 0 not-run on 2026-11-02 (Windows x64, Node v24.13.1). Since v0.5 it also runs in CI on Linux, macOS and Windows |
 | Metric and template version registry | Implemented / Validated | `metrics-v1`…`v4`, `report-template-v1`…`v4`, `comparison-rule-v1`/`v2`, `benchmark-case-v1`/`v2` are declared in one place, and stored snapshots render what they were written with | `tests/unit/report-compatibility.test.ts`, `tests/integration/upgrade-v03-to-v04.test.ts` |
 
 ### v0.5 additions (merged to `main` at `d941171`)
@@ -126,21 +126,48 @@ This matrix records what is actually implemented and verified in this repository
 | Report version and status vocabulary pinned | Implemented / Validated (v0.7 merged at `e72e77a`; ADR-027 unaccepted) | `benchmark-report-v2` keeps its version and every existing `status` value; binding is disclosed by additive fields only | `benchmark-scoring-binding`, `benchmark-v06-compatibility` |
 | Read-only roster and release CLIs | Implemented / Validated (v0.7 merged at `e72e77a`; ADR-027 unaccepted) | `npm run benchmark:case -- roster`, `adjudicate --issue`, `--dry-run`, `--allow-partial`, `--recover`, and `npm run benchmark:release -- freeze/verify/diff/gates`; all local files, no network, no clock in the pure layer | `benchmark-roster-cli`, `benchmark-release-cli`, `benchmark-review-lifecycle` |
 
-### v0.8 additions (this branch, ADR-028, PR pending)
+### v0.8 additions (merged to `main` at `aa73819` via PR #11; ADR-028 unaccepted)
 
 | Capability | Status | Implementation | Verification |
 |---|---|---|---|
-| One bounded corpus read for all three commands | Implemented / Validated (not merged) | `scripts/corpus-io.ts` classifies each entry with `lstatSync`, sorts by code unit, and bounds file count, per-file bytes and total bytes before parsing; the harness's private 57-line loader is deleted | `benchmark-corpus-io`, `benchmark-corpus-io-cli`, `benchmark-corpus-limits` |
-| Typed refusals instead of stack traces | Implemented / Validated (not merged) | `CorpusReadError.kind` is `directory/symlink/type/count/size/json/depth`; a directory named `*.json` or a symlink is refused by name, and an over-deep document by ceiling | `benchmark-corpus-io-cli` (asserts no `at …ts:line` frame on every command) |
-| Symlinked corpus entries refused | Implemented / Validated (not merged on Windows; verified on Linux/macOS CI) | Entry lstat rejects a link before reading, so a corpus cannot pull in material from outside its directory | `benchmark-corpus-io-cli` — skips with its stated reason where the platform refuses to create a link (this host: `EPERM`) |
-| A case id must be usable as a file name | Implemented / Validated (not merged) | `src/benchmark/naming.ts` is the single rule; `validateBenchmarkCase` reports it and `renderStagedCorpus` throws `UnsafeCaseNameError` — neither layer sanitises an id silently | `benchmark-naming`, `benchmark-validate`, `benchmark-batch-plan`, `benchmark-corpus-io-cli` escape test |
-| Execution bound to a frozen release | Implemented / Validated (not merged) | `npm run benchmark -- --release <manifest>` verifies the manifest contract and the corpus against it *before* scoring and refuses `CHANGED/ADDED/REMOVED/DUPLICATE/CONTRACT/INVALID/GATE` without writing a report | `benchmark-execution-binding`, `benchmark-execution-lifecycle` |
-| Deterministic run receipt | Implemented / Validated (not merged) | `benchmark-run-record-v1` binds release id, manifest byte digest, corpus hash, canonical and exact-text report hashes, case count and applicable versions; no clock, path or host, and `sourceRevision` only when supplied | `benchmark-run-record`, `benchmark-execution-lifecycle` |
-| Reproducible replay and verification | Implemented / Validated (not merged) | `npm run benchmark:verify` re-reads, re-binds, replays scoring through the shared `composeRunReport`, and names each disagreeing field; a reformat is a note, a content change is a failure | `benchmark-verify-record`, `benchmark-execution-lifecycle` tamper matrix |
-| Atomic, refuse-by-default publication | Implemented / Validated (not merged) | `scripts/artifact-io.ts`: temp write + `renameSync`, existing target refused unless `--overwrite` (naming the digest), staged directory batch with rollback; report, manifest, snapshot, packet, normalise, `--issue`, scaffold and receipt all use it | `benchmark-artifact-io`, `benchmark-publication-cli` |
-| Corpus digests built by one pipeline | Implemented / Validated (not merged) | `composeRunReport` owns the file and case digests the harness used to build inline, so a replay cannot drift from the run it attests | `benchmark-v06-compatibility`, `benchmark-cli` byte-identity |
-| `benchmark-report-v2` left byte-frozen | Implemented / Validated (not merged) | No field added and no key reordered; the digest pinned from the merged v0.7 code path is asserted on every run, and the binding lives in the receipt instead | `benchmark-report-compatibility` |
-| Byte ceilings unified across commands | Implemented / Validated (not merged, deliberate behaviour change) | The per-file ceiling the harness already applied now applies to `benchmark:case` and `benchmark:release` too; no limit was loosened | `benchmark-corpus-io-cli` (same refusal words on all three) |
+| One bounded corpus read for all three commands | Implemented / Validated (merged) | `scripts/corpus-io.ts` classifies each entry with `lstatSync`, sorts by code unit, and bounds file count, per-file bytes and total bytes before parsing; the harness's private 57-line loader is deleted | `benchmark-corpus-io`, `benchmark-corpus-io-cli`, `benchmark-corpus-limits` |
+| Typed refusals instead of stack traces | Implemented / Validated (merged) | `CorpusReadError.kind` is `directory/symlink/type/count/size/json/depth`; a directory named `*.json` or a symlink is refused by name, and an over-deep document by ceiling | `benchmark-corpus-io-cli` (asserts no `at …ts:line` frame on every command) |
+| Symlinked corpus entries refused | Implemented / Validated (merged; exercised on Linux and in Linux/macOS CI, skipped on the Windows development host) | Entry lstat rejects a link before reading, so a corpus cannot pull in material from outside its directory | `benchmark-corpus-io-cli` — skips with its stated reason where the platform refuses to create a link (this host: `EPERM`) |
+| A case id must be usable as a file name | Implemented / Validated (merged) | `src/benchmark/naming.ts` is the single rule; `validateBenchmarkCase` reports it and `renderStagedCorpus` throws `UnsafeCaseNameError` — neither layer sanitises an id silently | `benchmark-naming`, `benchmark-validate`, `benchmark-batch-plan`, `benchmark-corpus-io-cli` escape test |
+| Execution bound to a frozen release | Implemented / Validated (merged) | `npm run benchmark -- --release <manifest>` verifies the manifest contract and the corpus against it *before* scoring and refuses `CHANGED/ADDED/REMOVED/DUPLICATE/CONTRACT/INVALID/GATE` without writing a report | `benchmark-execution-binding`, `benchmark-execution-lifecycle` |
+| Deterministic run receipt | Implemented / Validated (merged) | `benchmark-run-record-v1` binds release id, manifest byte digest, corpus hash, canonical and exact-text report hashes, case count and applicable versions; no clock, path or host, and `sourceRevision` only when supplied | `benchmark-run-record`, `benchmark-execution-lifecycle` |
+| Reproducible replay and verification | Implemented / Validated (merged) | `npm run benchmark:verify` re-reads, re-binds, replays scoring through the shared `composeRunReport`, and names each disagreeing field; a reformat is a note, a content change is a failure | `benchmark-verify-record`, `benchmark-execution-lifecycle` tamper matrix |
+| Atomic, refuse-by-default publication | Implemented / Validated (merged) | `scripts/artifact-io.ts`: temp write + `renameSync`, existing target refused unless `--overwrite` (naming the digest), staged directory batch with rollback; report, manifest, snapshot, packet, normalise, `--issue`, scaffold and receipt all use it | `benchmark-artifact-io`, `benchmark-publication-cli` |
+| Corpus digests built by one pipeline | Implemented / Validated (merged) | `composeRunReport` owns the file and case digests the harness used to build inline, so a replay cannot drift from the run it attests | `benchmark-v06-compatibility`, `benchmark-cli` byte-identity |
+| `benchmark-report-v2` left byte-frozen | Implemented / Validated (merged) | No field added and no key reordered; the digest pinned from the merged v0.7 code path is asserted on every run, and the binding lives in the receipt instead | `benchmark-report-compatibility` |
+| Byte ceilings unified across commands | Implemented / Validated (merged, deliberate behaviour change) | The per-file ceiling the harness already applied now applies to `benchmark:case` and `benchmark:release` too; no limit was loosened | `benchmark-corpus-io-cli` (same refusal words on all three) |
+
+### After v0.8 (ADR-029; on a branch, not merged)
+
+| Capability | Status | Implementation | Verification |
+|---|---|---|---|
+| Fabricated-source and prompt-injection strata | Implemented / Validated; no real case exists | Two entries appended to `BENCHMARK_STRATA` in `src/benchmark/types.ts`; `STRATA-DRIFT` in `verifyRunRecord` | `tests/unit/benchmark-adversarial-strata.test.ts`, `tests/unit/benchmark-report-compatibility.test.ts` |
+
+### v0.9 additions (on a branch, not merged)
+
+| Capability | Status | Implementation | Verification |
+|---|---|---|---|
+| Crawler-policy check from supplied files | Implemented / Validated on supplied text only | robots.txt per RFC 9309, sitemap reading, dated crawler list; `src/website/robots.ts`, `sitemap.ts`, `crawlers.ts`, `sitePolicy.ts`, migration 012 | `tests/unit/website-*.test.ts` for each module, `tests/integration/site-policy-workflows.test.ts` |
+| Citation to source | Implemented / Validated | A person records which source a cited page is; `src/core/citationSources.ts`, migration 013 | `tests/unit/citation-sources.test.ts`, `tests/integration/citation-source-workflows.test.ts` |
+| Disputes and appeals | Implemented / Validated | Append-only review events for six kinds of record; a contested achievement cannot be approved or exported; `src/core/disputes.ts`, migration 014 | `tests/unit/disputes.test.ts`, `tests/integration/dispute-workflows.test.ts` |
+| Later looks at a source | Implemented / Validated | Append-only checks, a review-due list, a notice on claims; `src/core/sourceReview.ts`, migration 015 | `tests/unit/source-review.test.ts`, `tests/integration/source-review-workflows.test.ts` |
+| Possible duplicate sources | Implemented / Validated; advisory | Same address or long identical excerpt; `src/core/duplicateSources.ts` | `tests/unit/duplicate-sources.test.ts` |
+| Report template v5 and redacted sharing | Implemented / Validated | Disputes, cited pages and crawler policy in reports; a copy with chosen text withheld; `src/reporting/redaction.ts`, `src/app/routes/reportShare.ts` | `tests/unit/report-redaction.test.ts`, `tests/integration/report-share-workflows.test.ts` |
+| Change over time | Implemented / Validated | Comparable runs side by side; `src/core/runSeries.ts`, `src/app/routes/trends.ts` | `tests/unit/run-series.test.ts`, `tests/integration/trend-workflows.test.ts` |
+| Repeat a run; capture file | Implemented / Validated | `src/app/captureTemplate.ts`, `src/app/views/runComparability.ts` | `tests/integration/run-repeat-workflows.test.ts` |
+| Cited source not found (`metrics-v5`) | Implemented / Validated | A label that needs where the reviewer looked, counted as support for nothing; migration 016; per-label counts in reports | `tests/integration/citation-not-found.test.ts`, `tests/unit/claim-metrics.test.ts` |
+| Corroboration by underlying source | Implemented / Validated; in force | `evidence-aggregation-v2` in `src/core/evidence.ts` | `tests/unit/evidence-aggregation-v2.test.ts` |
+| Search | Implemented / Validated | Fifteen kinds of current record; `src/core/textSearch.ts`, `src/persistence/repositories/search.ts` | `tests/unit/text-search.test.ts`, `tests/integration/search-workflows.test.ts` |
+| Complete activity log | Implemented / Validated | Pages, a filter, and every event in the project export | `tests/integration/activity-paging.test.ts` |
+| One writer per benchmark output | Implemented / Validated | `scripts/output-lock.ts` | `tests/integration/benchmark-output-lock.test.ts` |
+| Reviewer agreement and collection plan | Implemented / Validated on fixtures; no real corpus exists | `src/benchmark/agreement.ts`, `src/benchmark/collection.ts` | `tests/unit/benchmark-agreement.test.ts`, `tests/integration/benchmark-planning-cli.test.ts` |
+| Benchmark labels equal the rubric | Implemented / Validated | `src/benchmark/validate.ts` uses the statement-level lists | `tests/unit/benchmark-rubric-labels.test.ts` |
+| Narrow screens, contrast, keyboard | Implemented / Checked in Chromium | `src/app/assets/app.css`, scrolling boxes that take focus | `tests/unit/theme-contrast.test.ts`, `tests/helpers/dom-a11y.ts` |
 
 ## 2. Product requirement mapping
 
@@ -155,11 +182,11 @@ This matrix records what is actually implemented and verified in this repository
 | FR-007: evidence relations | Implemented | Supports, contradicts, qualifies, contextualizes, does not address, unavailable. |
 | FR-008: preserve contradictions and unknowns | Implemented | Coexisting active relations; rule and report preserve both; unknown states explicit. |
 | FR-009: source-linked verdict rationale | Implemented | Every relationship has a reviewer rationale; reports link evidence rows and assessment rationale. |
-| FR-010: human correction/adjudication with audit | Partial | Supersession, append-only assessments, audit events, and disputes exist. A dedicated review-event object and reviewer identity authentication do not. |
+| FR-010: human correction/adjudication with audit | Partial | Supersession, append-only assessments, audit events, and dispute review events with appeal exist. Reviewer identity authentication does not. |
 | FR-011: generate achievement page/metadata | Partial | Local structured achievement revisions, preview, and downloadable HTML/JSON-LD after approval exist. No publication, CMS, canonical URL, sitemap, or remote write is implemented. |
 | FR-012: copy/paste, CMS, API integration | Not implemented | No publication path. |
 | FR-013: structured data/visible content consistency | Partial | Achievement exports generate JSON-LD from the same view as the visible page and refuse mismatched output; there is no remote page publication. |
-| FR-014: crawler access checks | Partial | In-document robots meta only; no live crawler/robots.txt check. |
+| FR-014: crawler access checks | Partial | In-document robots meta, and robots.txt and sitemap text the operator supplies; nothing is fetched. |
 | FR-015: never claim caching/indexing without evidence | Implemented | All network/index/cache states are unavailable and disclosed. |
 | FR-016: provider adapters | Not implemented | Intentionally prohibited in this milestone; no fake adapters. |
 | FR-017: store model/API/tools/locale/timestamp | Partial | Run/observation records model/interface labels, grounding mode, locale, region, capture time, and conditions. API version and verified model identity are not available. |
@@ -209,34 +236,38 @@ The broader Product Requirements acceptance criterion that includes “run at le
 | ADR-015 recorded-relationship wording | Implemented | `tests/unit/vocabulary.test.ts`, `tests/unit/evidence.test.ts` |
 | ADR-016 local achievement records and approval | Implemented | `tests/integration/achievement-workflows.test.ts`, `tests/unit/achievement-export.test.ts` |
 | ADR-017 validated local backup and restore | Implemented | `tests/integration/backup-restore.test.ts`, `tests/integration/backup-cli.test.ts` |
-| ADR-018 answer-statement decomposition | Implemented, and corrected in v0.4 | The label field, not the relevance field, was driving statement denominators; the eligibility contract now makes relevance authoritative for whether a statement asserts anything. **Status remains Proposed** | `tests/unit/claim-eligibility.test.ts`, `tests/integration/schema-evaluator-integrity.test.ts` |
-| ADR-019 metrics-v3 claim-level block | Implemented, superseded by v4 | Stored `metrics-v3` snapshots render their recorded figures and are never recomputed. **Status remains Proposed** | `tests/unit/report-compatibility.test.ts` |
-| ADR-020 offline benchmark harness | Implemented | No dataset ships with it; the harness reports structural readiness only. **Status remains Proposed** | `tests/integration/benchmark-cli.test.ts` |
-| ADR-021 remediation findings and retest | Implemented, with an appended amendment about the template version it claimed | See the amendment: `report-template-v3` already existed under ADR-019, and v0.4 moved the current template to v4. **Status remains Proposed** | `tests/integration/findings-workflows.test.ts` |
-| ADR-022 benchmark module layer | Implemented | Boundary enforcement covers `src/benchmark`. **Status remains Proposed** | `tests/unit/boundaries.test.ts` |
-| ADR-023 claim eligibility and metrics-v4 | Implemented, **Proposed** — awaiting owner review | Four-layer enforcement plus the separate review-progress counts | `tests/unit/claim-eligibility.test.ts`, `tests/integration/report-retest-parity.test.ts` |
-| ADR-024 retest provenance and comparability | Implemented, **Proposed** — awaiting owner review | Durable focus metric and rule version, comparison recomputed in the write transaction, status bound to the cited comparison by trigger | `tests/integration/upgrade-v03-to-v04.test.ts`, `scripts/local-workflow.ts` steps 18–19 |
-| ADR-025 corroboration by underlying source | **Proposed** — `evidence-aggregation-v2` implemented and tested, **not the default** | The rule lives behind the versioned `deriveEvidenceStatus(relationships, ruleVersion)` entry point: a `RELATED` supporting record never adds a source and two records sharing one normalised canonical URI collapse to one underlying source; the status precedence is unchanged and the `v1` figure is disclosed via `apparentCorroboratingSourceCount`. The canonical URI is threaded through the live read path, the achievements query and the report mapper. `EVIDENCE_RULE_VERSION` stays `v1`, so no live report or stored snapshot changes until the owner accepts the ADR and flips the one-line default | `tests/unit/source-identity.test.ts`, `tests/unit/evidence-aggregation-v2.test.ts` (fail against `v1`), `tests/integration/repositories-evidence.test.ts` (DB-to-core) |
-| ADR-026 benchmark review workflow | Implemented on the v0.6 branch, **Proposed** — awaiting owner review; not yet merged | Blinded reviewer packets bound to a stable content hash, separate submissions, all-or-nothing merge that refuses stale/duplicate/mismatched/out-of-vocabulary input without editing gold, per-subject disagreement that never manufactures consensus, and a corpus readiness audit that keeps `accuracyClaimable: false`. New *artifact* versions only — the `benchmark-case-v1`/`v2` contract and `benchmark-report` are unchanged, so no corpus migration and no default change | `tests/unit/benchmark-review-*.test.ts`, `tests/integration/benchmark-review-cli.test.ts` |
+| ADR-018 answer-statement decomposition | Implemented, and corrected in v0.4 | The label field, not the relevance field, was driving statement denominators; the eligibility contract now makes relevance authoritative for whether a statement asserts anything. | `tests/unit/claim-eligibility.test.ts`, `tests/integration/schema-evaluator-integrity.test.ts` |
+| ADR-019 metrics-v3 claim-level block | Implemented, superseded by v4 | Stored `metrics-v3` snapshots render their recorded figures and are never recomputed. | `tests/unit/report-compatibility.test.ts` |
+| ADR-020 offline benchmark harness | Implemented | No dataset ships with it; the harness reports structural readiness only. | `tests/integration/benchmark-cli.test.ts` |
+| ADR-021 remediation findings and retest | Implemented, with an appended amendment about the template version it claimed | See the amendment: `report-template-v3` already existed under ADR-019, and v0.4 moved the current template to v4. | `tests/integration/findings-workflows.test.ts` |
+| ADR-022 benchmark module layer | Implemented | Boundary enforcement covers `src/benchmark`. | `tests/unit/boundaries.test.ts` |
+| ADR-023 claim eligibility and metrics-v4 | Implemented | Four-layer enforcement plus the separate review-progress counts | `tests/unit/claim-eligibility.test.ts`, `tests/integration/report-retest-parity.test.ts` |
+| ADR-024 retest provenance and comparability | Implemented | Durable focus metric and rule version, comparison recomputed in the write transaction, status bound to the cited comparison by trigger | `tests/integration/upgrade-v03-to-v04.test.ts`, `scripts/local-workflow.ts` steps 18–19 |
+| ADR-025 corroboration by underlying source | Implemented, accepted in part, in force since v0.9 | `tests/unit/evidence-aggregation-v2.test.ts`, `tests/unit/source-identity.test.ts` |
+| ADR-026 benchmark review workflow | Implemented and merged as v0.6 | Blinded reviewer packets bound to a stable content hash, separate submissions, all-or-nothing merge that refuses stale/duplicate/mismatched/out-of-vocabulary input without editing gold, per-subject disagreement that never manufactures consensus, and a corpus readiness audit that keeps `accuracyClaimable: false`. New *artifact* versions only — the `benchmark-case-v1`/`v2` contract and `benchmark-report` are unchanged, so no corpus migration and no default change | `tests/unit/benchmark-review-*.test.ts`, `tests/integration/benchmark-review-cli.test.ts` |
+| ADR-027 review provenance and corpus releases | Implemented and merged as v0.7 | `tests/unit/benchmark-release.test.ts`, `tests/integration/benchmark-review-lifecycle.test.ts`, `tests/integration/benchmark-batch-cli.test.ts` |
+| ADR-028 release-bound execution and artifact I/O | Implemented and merged as v0.8 | `tests/integration/benchmark-execution-lifecycle.test.ts`, `tests/unit/benchmark-verify-record.test.ts`, `tests/unit/benchmark-artifact-io.test.ts` |
+| ADR-029 adversarial benchmark strata | Implemented on a branch | `tests/unit/benchmark-adversarial-strata.test.ts` |
+| ADR-030 to ADR-038, local core v0.9 | Implemented on a branch | See the v0.9 table above |
 
-The ADRs remain **Proposed** in the index pending owner review; implementation does not equal owner acceptance.
+Acceptance is recorded in the [ADR index](agents/ADR_INDEX.md). It does not mean that somebody else reviewed the code.
 
 ## 6. Explicitly not implemented
 
 - LLM/provider/search integrations, credentials, cost accounting, or live tests.
-- Remote URL fetching, crawling, robots.txt/sitemap retrieval, link health checks, or rendered-page analysis.
+- Remote URL fetching, crawling, retrieval of robots.txt or sitemaps (supplied text is checked), link health checks, or rendered-page analysis.
 - Public achievement pages or URLs, remote JSON-LD publication, sitemap generation, CMS/API publication, or remote rollback (local approved HTML/JSON-LD export exists).
 - User accounts, authentication, tenant isolation, roles, OAuth, billing, quotas, analytics, or scheduled jobs.
 - Benchmark/gold-set validation, calibration, confidence intervals, or composite scoring.
-- Separate citation-resolution, review-event, remediation-status, or retention tables. Achievement revisions, links and approvals are implemented.
+- Retention tables.
 - Email/notifications, attachments beyond HTML audit uploads, or PDF parsing.
 
 ## 7. Next steps
 
-1. Owner review and acceptance or modification of ADRs 008–028. ADR-018 through ADR-024 and the new ADR-026, ADR-027 and ADR-028 are still **Proposed**, and v0.4–v0.8 did not change that; implementation is not approval.
+1. Owner: review and merge pull request #12, and read the [Delegated decisions](agents/DELEGATED_DECISIONS_2026-12-23.md). Any line there can be reversed with a new ADR.
 2. Use the v0.6 review workflow (ADR-026) to recruit real reviewed benchmark cases: issue blinded packets, collect at least two independent operator-asserted reviewers per high-impact subject, merge the submissions, and record observed disagreement and human adjudication. Until that material exists no accuracy figure can be stated, and the harness and the audit will both keep saying so.
-3. Owner decision on ADR-025: `evidence-aggregation-v2` is implemented and tested behind the versioned entry point, but `evidence-aggregation-v1` remains the default, so material recorded under two identifiers, or as `RELATED`, still counts twice in live reports until the owner accepts the ADR and flips `EVIDENCE_RULE_VERSION`.
-4. Add screen-reader, mobile and cross-browser testing. `npm run verify:workflow` is now executed by CI on Node 24 across Ubuntu, Windows and macOS (see the session reports for the per-job results), so the remaining gap is assistive-technology and browser checking, which no automated job here performs.
+3. Owner: protect `main`, and choose a license if others should be allowed to use the code.
+4. Add screen-reader, real-phone and Safari/Firefox testing; Chromium was checked in v0.9. `npm run verify:workflow` is now executed by CI on Node 24 across Ubuntu, Windows and macOS (see the session reports for the per-job results), so the remaining gap is assistive-technology and browser checking, which no automated job here performs.
 5. Implement retention/deletion policy and backup guidance beyond the local copy procedure.
 6. If provider or remote website work is authorized, add capability declarations, terms review, SSRF/network isolation, and live validation under new ADRs.
 7. Review the local achievement workflow and decide whether a future publication milestone is authorized; publication requires a new ADR, destination control, rollback, and correction/dispute handling.

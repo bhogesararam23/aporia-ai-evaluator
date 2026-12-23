@@ -26,8 +26,10 @@ Implemented later, in shapes this document did not anticipate:
   and its relationships, and leaves the current figures through a named exclusion. Nothing is deleted to
   make a metric look clean.
 
-Still specified but not implemented: **provider capability** records, a separate **review/appeal event**
-entity (local audit events and append-only assessment history serve instead), and any retention table.
+Added in v0.9: **dispute** with review and appeal events, **citation-to-source link**, **source check** and
+**crawler-policy check**. See [Local schema §3.2](LOCAL_SCHEMA.md).
+
+Still specified but not implemented: **provider capability** records and any retention table.
 Nothing in this model introduces accounts, tenants, plans or billing; see section 7.
 
 ## 1. Design rules

@@ -75,3 +75,17 @@ test('a rejected submission keeps scoped ids unique and announces the error', ()
   assert.deepEqual(accessibilityViolations(page), []);
   assert.deepEqual(errorAnnouncementProblems(page), []);
 });
+
+test('a scrolling box has to be reachable with the keyboard and have a name', () => {
+  const page = (box: string) =>
+    accessibilityViolations(`<html lang="en"><body><main><h1>x</h1>${box}</main></body></html>`);
+  assert.deepEqual(page('<div class="table-wrap"></div>'), [
+    'a scrolling table cannot be reached with the keyboard',
+    'a scrolling table has no name',
+  ]);
+  assert.deepEqual(
+    page('<div class="table-wrap" tabindex="0" role="region" aria-label="Runs"></div>'),
+    [],
+  );
+  assert.equal(page('<pre class="raw-answer">x</pre>').length, 1);
+});

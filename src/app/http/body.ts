@@ -75,7 +75,9 @@ function parseMultipart(req: IncomingMessage, limits: BodyLimits): Promise<Parse
           files: 1,
           fileSize: limits.maxFileBytes,
           fields: 30,
-          fieldSize: 10_000,
+          // Pasted HTML arrives as a field, so a field may be as long as an uploaded file may be. The whole
+          // request is still bounded by `maxBodyBytes` below.
+          fieldSize: limits.maxFileBytes,
           parts: 40,
         },
       });
@@ -84,7 +86,14 @@ function parseMultipart(req: IncomingMessage, limits: BodyLimits): Promise<Parse
       return;
     }
 
-    busboy.on('field', (name, value) => {
+    busboy.on('field', (name, value, info) => {
+      if (info.nameTruncated || info.valueTruncated) {
+        // A cut value looks exactly like a complete one, so analysing it would report the missing part as absent.
+        fail(
+          new AppError('PAYLOAD_TOO_LARGE', 'A form field is larger than the configured limit.'),
+        );
+        return;
+      }
       fields.set(name, value);
     });
     busboy.on('file', (_name, stream, info) => {

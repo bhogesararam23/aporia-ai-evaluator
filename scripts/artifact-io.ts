@@ -26,13 +26,14 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { contentHash, sha256Hex } from '../src/benchmark/hashing.ts';
 import { unsafeIdReason } from '../src/benchmark/naming.ts';
 import type { StagedFile } from '../src/benchmark/batch.ts';
+import { OutputLockedError, withOutputLock } from './output-lock.ts';
 
-export type ArtifactWriteKind = 'exists' | 'name' | 'target' | 'contents' | 'io';
+export type ArtifactWriteKind = 'exists' | 'name' | 'target' | 'contents' | 'io' | 'busy';
 
 export class ArtifactWriteError extends Error {
   readonly kind: ArtifactWriteKind;
@@ -69,6 +70,25 @@ export interface PublishResult {
 export interface DirectoryPublishResult {
   readonly published: number;
   readonly skipped: number;
+}
+
+/** Hold the target's lock, and report a held one or an unusable folder in this module's own terms. */
+function locked<T>(target: string, action: () => T): T {
+  try {
+    return withOutputLock(target, action);
+  } catch (error) {
+    if (error instanceof ArtifactWriteError) {
+      throw error;
+    }
+    if (error instanceof OutputLockedError) {
+      throw new ArtifactWriteError('busy', target, error.message);
+    }
+    throw new ArtifactWriteError(
+      'target',
+      target,
+      `The artifact could not be published to ${target}: ${(error as Error).message}. Check the directory exists and is writable.`,
+    );
+  }
 }
 
 /** The digest of a file that exists, or `null` when it does not or cannot be read. */
@@ -118,6 +138,10 @@ export function publishFile(
   if (nameProblem !== null) {
     throw new ArtifactWriteError('name', target, `Refusing to write "${name}": ${nameProblem}.`);
   }
+  return locked(target, () => publishLockedFile(target, text, options));
+}
+
+function publishLockedFile(target: string, text: string, options: PublishOptions): PublishResult {
   const existed = existsSync(target);
   const existingSha256 = existed ? digestOf(target) : null;
   if (existed && existingSha256 !== null && sha256Hex(text) === existingSha256) {
@@ -228,6 +252,31 @@ export function publishDirectory(
         `${file.name} does not match the digest recorded for it. Refusing to publish bytes that are not what was planned — a stale or edited staging input is not a corpus.`,
       );
     }
+  }
+  try {
+    mkdirSync(dirname(resolve(target)), { recursive: true });
+  } catch (error) {
+    throw new ArtifactWriteError(
+      'target',
+      target,
+      `The output directory could not be created: ${target}. ${(error as Error).message}`,
+    );
+  }
+  return locked(target, () => publishLockedDirectory(target, files, options));
+}
+
+function publishLockedDirectory(
+  target: string,
+  files: readonly StagedFile[],
+  options: PublishOptions,
+): DirectoryPublishResult {
+  if (existsSync(join(`${target}.staging`, 'journal.json'))) {
+    // This name is shared with `benchmark:case merge`, whose journal is the only record of an interrupted batch.
+    throw new ArtifactWriteError(
+      'busy',
+      target,
+      `${target}.staging holds an interrupted batch. Finish it with --recover, or remove that folder, before publishing to ${target}.`,
+    );
   }
   try {
     mkdirSync(target, { recursive: true });

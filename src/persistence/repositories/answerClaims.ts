@@ -791,6 +791,25 @@ export function citationMappingRelevance(
  * A row the metric block would have to exclude is refused here instead, so what is stored and what is
  * reported cannot drift apart.
  */
+/** A page that somebody identified as a recorded source was found. */
+function refuseNotFoundWhenLinked(
+  db: DatabaseSync,
+  citationId: string,
+  support: ClaimCitationLinkInput['support'],
+): void {
+  const linked =
+    support === 'SOURCE_NOT_FOUND' &&
+    db
+      .prepare('SELECT 1 FROM citation_source_links WHERE citation_id = ? AND withdrawn_at IS NULL')
+      .get(citationId) !== undefined;
+  if (linked) {
+    throw new AppError(
+      'CONFLICT',
+      'This citation is linked to one of your recorded sources, so the source was found. Withdraw that link on the Cited pages screen first if it is wrong.',
+    );
+  }
+}
+
 function requireConsistent(check: ValidationResult<unknown>, what: string): void {
   if (!check.ok) {
     throw new AppError(
@@ -1003,6 +1022,7 @@ export function linkAnswerClaimCitation(
       ),
       'That support assessment contradicts the recorded relevance',
     );
+    refuseNotFoundWhenLinked(db, input.citationId, input.support);
     if (
       claim.citationLinks.some(
         (link) => link.citationId === input.citationId && link.supersededBy === null,
@@ -1086,6 +1106,7 @@ export function supersedeAnswerClaimCitation(
       ),
       'That corrected support assessment contradicts the recorded relevance',
     );
+    refuseNotFoundWhenLinked(db, prior.citationId, input.support);
     const replacementId = newId('acc');
     db.prepare(
       'UPDATE answer_claim_citations SET superseded_by = ?, superseded_at = ? WHERE id = ?',

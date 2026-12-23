@@ -173,7 +173,9 @@ export const auditRoutes: RouteDefinition[] = [
           <p class="small muted">
             <strong>What is not available:</strong> HTTP status, robots.txt retrieval, sitemaps,
             TLS, live link health, rendered content, indexing, caching, and provider citations.
-            These are reported as unavailable rather than passed.
+            These are reported as unavailable rather than passed. To check which crawlers a
+            robots.txt lets in, paste the file into the
+            <a href="/projects/${projectId}/crawler-policy">crawler policy</a> page.
           </p>
         </div>
         ${
@@ -186,7 +188,12 @@ export const auditRoutes: RouteDefinition[] = [
                 >`,
               )
             : html`
-                <div class="table-wrap home-grid">
+                <div
+                  class="table-wrap home-grid"
+                  tabindex="0"
+                  role="region"
+                  aria-label="HTML audits in ${project.project.name}"
+                >
                   <table>
                     <caption>
                       HTML audits in ${project.project.name}

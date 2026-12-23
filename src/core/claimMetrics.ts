@@ -1,5 +1,5 @@
 /**
- * Claim-level answer metrics (`metrics-v4`, ADR-019 as amended by ADR-023).
+ * Claim-level answer metrics (`metrics-v5`, ADR-019 as amended by ADR-023 and ADR-037).
  *
  * ADR-019 introduced this block; ADR-023 fixed which statements may enter a denominator. Every
  * rate here is gated by src/core/claimEligibility.ts, so a recorded label can never promote a
@@ -175,6 +175,7 @@ export function computeClaimLevelMetrics(input: ClaimLevelMetricsInput): ClaimLe
     PARTIALLY_SUPPORTS: 0,
     SUPPORTS_WITH_CONDITIONS: 0,
     DOES_NOT_SUPPORT: 0,
+    SOURCE_NOT_FOUND: 0,
   };
 
   let attributionNumerator = 0;
@@ -445,7 +446,7 @@ export function computeClaimLevelMetrics(input: ClaimLevelMetricsInput): ClaimLe
       id: 'answer_statement_citation_support_rate',
       label: 'Statement citation support rate',
       definition:
-        'Claim-to-citation mappings assessed as supported by the cited material, divided by mappings with a definitive assessment. Partial support and support only under conditions stay in the denominator and are shown separately, never folded into supported.',
+        'Claim-to-citation mappings assessed as supported by the cited material, divided by mappings with a definitive assessment. Partial support, support only under conditions, and a cited source that nobody could find stay in the denominator and are shown separately, never folded into supported.',
       unit: 'claim-citation mappings',
       numerator: citationNumerator,
       denominator: citationDenominator,
@@ -453,6 +454,7 @@ export function computeClaimLevelMetrics(input: ClaimLevelMetricsInput): ClaimLe
       breakdown: citationBreakdown,
       notes: [
         'This measures whether cited material supports a specific statement. Citation presence is not citation support.',
+        'A source counts as not found only where a reviewer looked for it and said where. A blocked, moved or unreadable page is excluded instead.',
         'One citation mapped to several statements is assessed once per statement, so a shared citation is visible rather than averaged away.',
       ],
     }),

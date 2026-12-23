@@ -335,10 +335,9 @@ test('the DB-to-core path collapses two source records sharing one canonical URI
     assert.ok(active.every((record) => typeof record.canonicalUri === 'string'));
     assert.equal(active.length, 2);
 
-    const v1 = deriveEvidenceStatus(active);
+    const v1 = deriveEvidenceStatus(active, 'evidence-aggregation-v1');
     const v2 = deriveEvidenceStatus(active, EVIDENCE_RULE_VERSION_V2);
-    // v1 (the default) still sees two source ids; v2 sees one underlying source and does not
-    // over-count corroboration. The application default is unchanged.
+    // v1 sees two source ids; v2, the rule in force, sees one underlying source.
     assert.equal(v1.supportingSourceCount, 2);
     assert.equal(v1.ruleVersion, 'evidence-aggregation-v1');
     assert.equal(v2.supportingSourceCount, 1);

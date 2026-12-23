@@ -1,6 +1,7 @@
 # ADR-019: Add Claim-Level Metrics as `metrics-v3` and Preserve `metrics-v1`/`metrics-v2`
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; amended by ADR-023 and ADR-037. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-01
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-003, ADR-013, ADR-014, ADR-015, ADR-018

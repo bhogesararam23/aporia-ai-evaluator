@@ -144,7 +144,8 @@ function parseForm(body: string, action: string, method: string, marker: string)
       const options = [...inner.matchAll(/<option\b[\s\S]*?value="([^"]*)"/gi)].map((option) =>
         decodeEntities(option[1] ?? ''),
       );
-      const selected = /<option\b[\s\S]*?value="([^"]*)"[\s\S]*?\bselected\b/i.exec(inner)?.[1];
+      // Within one tag only: a pattern reaching past `>` would pair the first value with a later `selected`.
+      const selected = /<option\b[^>]*?value="([^"]*)"[^>]*?\bselected\b/i.exec(inner)?.[1];
       fields.push({
         name,
         kind: 'select',
@@ -1384,7 +1385,7 @@ async function drive(port: number, label: string): Promise<Workflow> {
     'Statement attribution rate',
     'Relevant omission rate',
     'Answer decomposition coverage',
-    'metrics-v4',
+    'metrics-v5',
     'Review progress',
     'voided',
   ]) {
@@ -1736,6 +1737,169 @@ async function drive(port: number, label: string): Promise<Workflow> {
 }
 
 // ---------------------------------------------------------------------------
+// Steps 21a–21e: what v0.9 added, on the records the earlier steps made.
+// ---------------------------------------------------------------------------
+
+interface LaterRecords {
+  readonly policyHref: string;
+  readonly disputeHref: string;
+  readonly sourceHref: string;
+}
+
+async function driveLater(port: number, workflow: Workflow): Promise<LaterRecords> {
+  const session = new Session(`http://127.0.0.1:${port}`);
+  const base = `/projects/${workflow.projectId}`;
+  const named = (n: string, name: string): Step => step(`pass 1 ${n} — ${name}`);
+  const withoutQuery = (location: string): string => location.split('?')[0] ?? '';
+
+  const policyStep = named('21a', 'check crawler policy from pasted robots.txt and sitemap');
+  const policy = await session.submit(
+    await session.get(`${base}/crawler-policy/new`),
+    { contains: '/crawler-policy', hasField: 'robotsText' },
+    {
+      label: 'Policy after launch',
+      siteUrl: 'https://example.invalid/',
+      robotsText:
+        'User-agent: *\nDisallow: /private\n\nUser-agent: GPTBot\nDisallow: /\n\nSitemap: https://example.invalid/sitemap.xml',
+      sitemapText:
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.invalid/private/page</loc></url></urlset>',
+      paths: '/project-a',
+    },
+  );
+  requireAccepted(policyStep, policy, 'GPTBot');
+  if (!policy.html.includes('/private/page')) {
+    fail(policyStep, 'the page does not mention the sitemap address that robots.txt blocks');
+  }
+  pass(policyStep, 'both files were read as supplied text and the decision per crawler is shown');
+
+  const disputeStep = named('21b', 'raise a dispute, review it, and decide it');
+  const claimPage = await session.get(workflow.claimHref);
+  const newDispute = /href="([^"]*\/disputes\/new[^"]*)"/.exec(claimPage.html)?.[1];
+  if (newDispute === undefined) {
+    fail(disputeStep, 'the claim page offers no way to dispute the claim');
+  }
+  const raised = await session.submit(
+    await session.get(decodeEntities(newDispute)),
+    { contains: '/disputes', hasField: 'challengedStatement' },
+    {
+      challengedStatement: 'created by Ram in 2021',
+      grounds: 'The project page gives another year.',
+    },
+  );
+  requireAccepted(disputeStep, raised, 'The project page gives another year.');
+  if (!(await session.get(workflow.claimHref)).html.includes('/disputes/dsp_')) {
+    fail(disputeStep, 'the claim page does not show that the claim is disputed');
+  }
+  const reviewed = await session.submit(
+    raised,
+    { contains: '/events', ends: '/events', hasField: 'status' },
+    { status: 'UNDER_REVIEW', rationale: 'Checking the page again.' },
+  );
+  requireAccepted(disputeStep, reviewed, 'Checking the page again.');
+  const decided = await session.submit(
+    reviewed,
+    { contains: '/events', ends: '/events', hasField: 'evidenceConsidered' },
+    {
+      status: 'NOT_UPHELD',
+      rationale: 'The page gives 2021.',
+      evidenceConsidered: 'The project page, read again today.',
+      conflictStatement: 'The reviewer also wrote the claim.',
+    },
+  );
+  requireAccepted(disputeStep, decided, 'The reviewer also wrote the claim.');
+  const disputeHref = withoutQuery(raised.location);
+  pass(disputeStep, 'the dispute kept its history from receipt to a decision with its reasons');
+
+  const sourceStep = named('21c', 'look at a source again and see the claim react');
+  const sourceHref = new RegExp(`${base}/sources/src_[0-9a-f-]+`).exec(
+    (await session.get(`${base}/sources`)).html,
+  )?.[0];
+  if (sourceHref === undefined) {
+    fail(sourceStep, 'the sources page links to no source');
+  }
+  const checked = await session.submit(
+    await session.get(sourceHref),
+    { contains: '/checks', ends: '/checks', hasField: 'outcome' },
+    { outcome: 'CHANGED', note: 'The page now names three founders.' },
+  );
+  requireAccepted(sourceStep, checked, 'The page now names three founders.');
+  if (!(await session.get(workflow.claimHref)).html.includes('has changed since it was read')) {
+    fail(sourceStep, 'the claim resting on the source does not say that the source changed');
+  }
+  pass(sourceStep, 'the check is on record, the evidence is unchanged, and the claim points to it');
+
+  const shareStep = named('21d', 'share a report with private text withheld');
+  const reportHref = workflow.reportHrefs[1] ?? '';
+  const original = await session.get(`${reportHref}/export.json`);
+  const sharePage = await session.get(`${reportHref}/share`);
+  const shareForm = findForm(sharePage.html, {
+    contains: '/share',
+    ends: '/share',
+    hasField: 'terms',
+  });
+  const shared = await session.post(shareForm.action, {
+    ...Object.fromEntries(
+      shareForm.fields
+        .filter((field) => field.name.startsWith('withhold_'))
+        .map((field) => [field.name, 'on']),
+    ),
+    _csrf: session.token(sharePage, { contains: '/share', ends: '/share', hasField: 'terms' }),
+    terms: 'Project A',
+    format: 'json',
+  });
+  if (shared.status !== 200) {
+    fail(shareStep, `the shared copy returned ${String(shared.status)}`);
+  }
+  JSON.parse(shared.html);
+  const privateText = 'Project A was started by Ram';
+  if (!original.html.includes(privateText)) {
+    fail(shareStep, 'the stored report does not hold the answer, so withholding proves nothing');
+  }
+  for (const text of [privateText, 'Project A', 'example.invalid']) {
+    if (shared.html.includes(text)) {
+      fail(shareStep, `the shared copy still contains "${text}"`);
+    }
+  }
+  if ((await session.get(`${reportHref}/export.json`)).html !== original.html) {
+    fail(shareStep, 'sharing changed the stored report');
+  }
+  pass(
+    shareStep,
+    'the copy holds no answer, address or listed word; the stored report is identical',
+  );
+
+  const reviewStep = named('21e', 'search, compare over time, and prepare the next capture');
+  const found = await session.get(`${base}/search?q=founders%20three`);
+  const searched = await session.get(`${base}/search?q=PROJECT%20started`);
+  if (!found.html.includes('No matches') || !searched.html.includes('<mark>')) {
+    fail(reviewStep, 'the search does not match every word against the current records');
+  }
+  const trends = await session.get(`${base}/trends`);
+  if (!trends.html.includes('Figures by run') && !trends.html.includes('Not comparable')) {
+    fail(
+      reviewStep,
+      'two finalized runs exist but the page neither compares them nor says why not',
+    );
+  }
+  const repeated = await session.submit(
+    await session.get(`${base}/runs/new?from=${idIn(workflow.firstRunHref, 'run')}`),
+    { contains: '/runs', ends: '/runs', hasField: 'querySetId' },
+    { name: 'Next capture' },
+  );
+  requireAccepted(reviewStep, repeated, 'Same recorded conditions as');
+  const template = await session.get(`${withoutQuery(repeated.location)}/capture-template.json`);
+  const rows = JSON.parse(template.html) as unknown[];
+  if (rows.length === 0) {
+    fail(reviewStep, 'the new run offers no questions to capture');
+  }
+  pass(
+    reviewStep,
+    `both finalized runs are accounted for, and the repeated run is comparable with ${String(rows.length)} question(s) to capture`,
+  );
+  return { policyHref: withoutQuery(policy.location), disputeHref, sourceHref };
+}
+
+// ---------------------------------------------------------------------------
 // Steps 22–24: back up, verify, restore, restart, and read everything back.
 // ---------------------------------------------------------------------------
 
@@ -1748,6 +1912,7 @@ async function main(): Promise<void> {
     console.log(`workflow: fresh data directory ${dataDir}`);
     child = await startServer(dataDir, port);
     const workflow = await drive(port, 'pass 1');
+    const later = await driveLater(port, workflow);
 
     const twentytwo = step(
       'pass 1 22 — back up, verify, and restore into a separate temporary directory',
@@ -1863,6 +2028,17 @@ async function main(): Promise<void> {
           path: workflow.findingHref,
           expect: 'Focus metric',
         },
+        { name: 'crawler-policy check', path: later.policyHref, expect: 'GPTBot' },
+        {
+          name: 'dispute and its decision',
+          path: later.disputeHref,
+          expect: 'The reviewer also wrote the claim.',
+        },
+        {
+          name: 'later look at a source',
+          path: later.sourceHref,
+          expect: 'The page now names three founders.',
+        },
       ];
       const failedChecks: string[] = [];
       for (const check of checks) {
@@ -1878,7 +2054,7 @@ async function main(): Promise<void> {
       }
       // A restored run must produce exactly the figures the report already froze.
       const reportPage = await session.get(workflow.reportHrefs[1] ?? '');
-      if (!reportPage.html.includes('metrics-v4')) {
+      if (!reportPage.html.includes('metrics-v5')) {
         fail(
           twentyfour,
           'the restored report no longer states the metrics version it was written under',
@@ -1886,7 +2062,7 @@ async function main(): Promise<void> {
       }
       pass(
         twentyfour,
-        'the restored project, claim, propositions, voided statement with its reason, both reports, and the finding with its recorded comparison all read back through the running application',
+        'the restored project, claim, propositions, voided statement with its reason, both reports, the finding with its recorded comparison, the crawler-policy check, the dispute and the source check all read back through the running application',
       );
     } finally {
       if (child2 !== null) {

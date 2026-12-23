@@ -1,6 +1,7 @@
 # ADR-009: Derive Evidence Status Deterministically from Human-Recorded Relationships
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; amended by ADR-025. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-28
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-002, ADR-003, ADR-006, ADR-008

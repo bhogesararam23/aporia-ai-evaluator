@@ -320,6 +320,7 @@ test('an asserting statement with a definitive support label is inside the denom
     'PARTIALLY_SUPPORTS',
     'SUPPORTS_WITH_CONDITIONS',
     'DOES_NOT_SUPPORT',
+    'SOURCE_NOT_FOUND',
   ] as const) {
     const decision = citationSupportEligibility({
       relevance: 'ADDRESSES',

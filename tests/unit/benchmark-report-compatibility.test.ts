@@ -16,6 +16,7 @@ import test from 'node:test';
 
 import { fixtureCase, labelFor } from '../helpers/benchmark-fixtures.ts';
 import { BENCHMARK_DIMENSIONS, type BenchmarkCase } from '../../src/benchmark/types.ts';
+import { EVIDENCE_RULE_VERSION, METRICS_VERSION } from '../../src/core/versions.ts';
 import { validateBenchmarkCorpus } from '../../src/benchmark/validate.ts';
 import { regressionResults, unusableEvidenceRecords } from '../../src/benchmark/regression.ts';
 import {
@@ -143,12 +144,46 @@ test('the pinned corpus is genuinely exercised by the report it produces', () =>
   );
 });
 
-test('benchmark-report-v2 bytes are unchanged by v0.8', () => {
-  const text = serialiseBenchmarkReport(pinnedReport());
+/**
+ * The strata ADR-029 added after the pin was taken. A report names the strata its corpus lacks, so two more
+ * entries appear in `strataMissing`. Removing exactly those must give back the original v0.7 bytes, which is
+ * a stronger statement than a re-taken digest: it proves the entries are the *only* change.
+ */
+const STRATA_ADDED_AFTER_V07 = ['FABRICATED_SOURCE', 'PROMPT_INJECTION_CONTENT'];
+
+test('benchmark-report-v2 bytes are unchanged since v0.7 apart from added strata and rule versions', () => {
+  const report = pinnedReport();
+  const added = report.corpus.strataMissing.filter((entry) =>
+    STRATA_ADDED_AFTER_V07.includes(entry.stratum),
+  );
+  assert.deepEqual(
+    added.map((entry) => entry.stratum),
+    STRATA_ADDED_AFTER_V07,
+  );
+  // The report names the rule and the metrics in force. They changed since the pin; nothing else may.
+  const { regression } = report;
+  const component = 'evidence-aggregation-v1';
+  assert.equal(report.evidenceRuleVersion, EVIDENCE_RULE_VERSION);
+  assert.equal(report.metricsVersion, METRICS_VERSION);
+  const text = serialiseBenchmarkReport({
+    ...report,
+    evidenceRuleVersion: component,
+    metricsVersion: 'metrics-v4',
+    regression: {
+      ...regression,
+      mismatches: regression.mismatches.map((row) => ({ ...row, component })),
+    },
+    corpus: {
+      ...report.corpus,
+      strataMissing: report.corpus.strataMissing.filter(
+        (entry) => !STRATA_ADDED_AFTER_V07.includes(entry.stratum),
+      ),
+    },
+  });
   assert.equal(
     createHash('sha256').update(text, 'utf8').digest('hex'),
     REPORT_V07_SERIALISED_SHA256,
-    'report serialisation drifted; v0.8 must not change benchmark-report-v2 bytes',
+    'report serialisation drifted beyond the two strata ADR-029 added',
   );
 });
 

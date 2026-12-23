@@ -1,7 +1,7 @@
 # Testing and Verification Guide
 
 - Status: Local checks passing; the full local workflow is verified against the running application, and both checks and the workflow now run in CI across Windows, Linux and macOS
-- Date: 2026-11-05
+- Date: 2026-12-23
 - Runtime used: Node.js v24.13.1; npm 11.8.0. Automated results below were measured on Windows x64; `.github/workflows/ci.yml` runs `npm run check` and `npm run verify:workflow` on a Node 24 Windows/Linux/macOS matrix.
 - Test runner: `node --test` with native TypeScript type stripping
 
@@ -117,7 +117,7 @@ The project has no build step: Node runs the TypeScript sources and `tsc --noEmi
 |---|---|---|
 | Unit: core vocabulary and lifecycle | `tests/unit/vocabulary.test.ts`, `lifecycle.test.ts` | Controlled labels, descriptions, allowed transitions |
 | Unit: validation and inputs | `validation.test.ts`, `inputs.test.ts` | Unsafe URLs, dates, text limits, enums, reviewer fields, cross-field rules |
-| Unit: evidence rule | `evidence.test.ts` | Every precedence branch, duplicate-source caveats, human/rule disagreement — all under the `evidence-aggregation-v1` default |
+| Unit: evidence rule | `evidence.test.ts` | Every precedence branch, duplicate-source caveats, human/rule disagreement — all under the rule in force |
 | Unit: corroboration by underlying source (ADR-025) | `source-identity.test.ts`, `evidence-aggregation-v2.test.ts` | Conservative canonical-URI normalisation (scheme/host case, default port, `www.`, fragment, tracking params, trailing slash, path case) and its source-id fallback; `evidence-aggregation-v2` collapsing `RELATED` copies and two records of one canonical URI to a single corroborating source; `UNKNOWN` keeping its caveat; status precedence unchanged; `v1` output byte-identical; `apparentCorroboratingSourceCount` naming the `v1` figure |
 | Unit: metrics v1–v4 | `metrics.test.ts`, `claim-metrics.test.ts`, `claim-eligibility.test.ts` | Observation-level denominators, exclusions, nulls, latest assessments, no composite score, determinism, intent-group coverage, repeated intents, untested groups, partial assessment; statement-level eligibility per relevance, voided/unrelated/refusal/abstention/omission exclusions, label-relevance conflicts, citation mappings that stop counting when the citation is withdrawn, and the separate review-progress counts |
 | Unit: website parsing | `website.test.ts` | Metadata, JSON-LD, noindex, visible-text mismatch, size/encoding limits, determinism, active-content inertness |
@@ -148,11 +148,24 @@ The project has no build step: Node runs the TypeScript sources and `tsc --noEmi
 | Unit and integration: release-bound execution and the run record (v0.8) | `benchmark-execution-binding.test.ts`, `benchmark-run-record.test.ts`, `benchmark-verify-record.test.ts`, `benchmark-execution-lifecycle.test.ts` | Manifest shape and contract version checked before anything else; refusal of every drift kind, invalid corpus and blocking gate before scoring with no report written; non-blocking gaps disclosed not promoted; a deterministic receipt with no clock, path or host field and a source revision only when supplied; replay verification naming each disagreeing field, with a reformat reported as a note; and the full `packet → merge → adjudicate → freeze → bound run → verify` lifecycle with an eleven-field receipt tamper matrix |
 | Unit and integration: artifact publication (v0.8) | `benchmark-artifact-io.test.ts`, `benchmark-publication-cli.test.ts` | Atomic temp-plus-rename publish; an existing target refused by name and digest unless `--overwrite`, which then reports the displaced digest; a directory batch that refuses collisions before staging, rolls back a mid-batch failure and restores replaced bytes; an identical rerun left alone and said; and every benchmark command's report, manifest, snapshot, packet, template, canonical export and receipt going through that one path |
 | Unit: report byte compatibility (v0.8) | `benchmark-report-compatibility.test.ts` | The serialisation the merged v0.7 code path produced over a synthetic fixture corpus is pinned by digest, so `benchmark-report-v2` cannot gain a field or reorder a key; the v0.7 key order inside `structuralReadiness` is asserted directly; and `caseDigest`/`CorpusDigest` keep their existing 16-hex shapes rather than being widened into the new identities |
+| Unit: adversarial strata (ADR-029) | `benchmark-adversarial-strata.test.ts` | Fabricated-source and prompt-injection strata are required separately; embedded instructions change no produced label and reach the reviewer verbatim; a receipt written under another strata list fails as `STRATA-DRIFT` |
+| Unit and integration: v0.9 | listed per capability in [Implementation Status](IMPLEMENTATION_STATUS.md), “v0.9 additions” | robots.txt and sitemap reading, citation links, disputes, source checks, redaction, comparable runs, search, activity paging, output locks, reviewer agreement, theme contrast |
 | Architecture and policy | `boundaries.test.ts`, `docs-links.test.ts`, `no-network.test.ts` | Layer boundaries, relative documentation links, no external network/provider client code |
 
 Most tests use in-memory SQLite and temporary data directories. No test writes to the production `data/` directory. Test fixtures are isolated from the shipped application; the application starts with no seeded projects, claims, runs, or reports.
 
 ## 4. Results at the time of this document
+
+Measured on 2026-12-23 on the v0.9 branch, Linux x64, Node v24.24.0: **1227 tests, 1227 passing, 0 skipped** (776 unit,
+451 integration); typecheck, lint, format and boundaries pass; `npm run verify:workflow` 30 passed, 0 failed, 0 not run.
+Earlier measurements follow.
+
+Re-measured on 2026-12-23 at `aa73819` (merged v0.8), Linux x64, Node v24.24.0: typecheck, lint, format and boundaries
+pass; **1073 tests, 1073 passing, 0 skipped** (681 unit, 392 integration), including the symlink refusal the Windows
+host skips; `npm run verify:workflow` 25 passed, 0 failed, 0 not run. The v0.8 milestone's own record follows.
+
+Later the same day, with the ADR-029 strata added: **1077 tests, 1077 passing, 0 skipped** (685 unit, 392 integration),
+all other gates passing, and the workflow again 25 of 25.
 
 Measured on 2026-11-05 in this checkout (`feat/aporia-v0.8-execution-binding-corpus-io-hardening`,
 baseline `main` = `e72e77a`, merged v0.7), Node v24.13.1, npm 11.8.0 (local figures taken on Windows x64; the
@@ -170,7 +183,7 @@ CI matrix confirms all three OSes):
 - `npm run check`: exit 0 with the same 1073-test result and the same single documented skip.
 - `npm run verify:workflow`: exit 0, **25 step entries passed, 0 failed, 0 left not-run**, against a
   server booted on a free loopback port with a fresh temporary data directory. `/health` reported
-  `0.4.0` (the v0.5–v0.8 work is additive; the release version is not bumped while ADR-025 stays Proposed).
+  `0.4.0`, the version at that time.
   The run entered every record by hand through the served forms; nothing was seeded, and no
   provider or network call was made.
 - `npm run benchmark` on the isolated workflow-fixture corpus: pass.
@@ -257,7 +270,7 @@ The suite explicitly covers:
 - Remote URL fetching, robots.txt, sitemaps, rendered pages, or live link health — intentionally absent.
 - Screen-reader traversal with NVDA/JAWS/VoiceOver; automated structural checks are not a substitute.
 - Safari, Firefox, mobile browsers, or touch-only interaction.
-- macOS and Linux installations in this session.
+- Long-running or day-to-day use on macOS and Linux; the automated checks and workflow do run there in CI.
 - Concurrent users, multi-tenant isolation, rate limits, load, or performance at scale.
 - Crash recovery or power-loss durability; restore tests cover corrupt files and deliberate failures, not every filesystem failure mode.
 - Security penetration testing, legal/privacy review, or production deployment.
@@ -265,21 +278,14 @@ The suite explicitly covers:
 
 ## 7. CI
 
-`.github/workflows/ci.yml` runs `npm ci` and `npm run check` on Node 24 for every push to the
-milestone branch, which is the same gate as locally: typecheck, lint, formatting, boundaries, and all
-691 tests. The first hosted run was
-[40773185352](https://github.com/bhogesararam23/aporia-ai-evaluator/actions/runs/40773185352) at commit
-`38d3006`; since then each checkpoint has been confirmed before the next push, and no checkpoint was
-pushed while an earlier one was failing. Runs cited in the v0.4 session report are per checkpoint. The
-most recent at the time of writing is
-[41389015942](https://github.com/bhogesararam23/aporia-ai-evaluator/actions/runs/41389015942) at
-`b22b5fb`, **success**.
+`.github/workflows/ci.yml` runs on every push to any branch and on pull requests. On Node 24 it has two jobs, each
+across Linux, macOS and Windows: `npm run check`, then `npm run verify:workflow`. A runner that cannot bind a loopback
+port fails the workflow job; it does not report a pass.
 
-`npm run verify:workflow` is **not** part of the CI job. It binds a loopback port and creates temporary
-directories, which is not what the hosted runner is for, and a workflow check that silently cannot
-start would look like a pass. It is run locally per milestone and its result is recorded in the session
-report; the automated HTTP workflow tests that do run in CI are the ones that read rendered form actions
-rather than assembling URLs.
+On `main` at `aa73819`, run
+[42050305119](https://github.com/bhogesararam23/aporia-ai-evaluator/actions/runs/42050305119) completed with all six
+jobs successful. Earlier runs are cited in the session reports. `main` has no branch protection as of 2026-12-23, so a
+failing run would not block a merge.
 
 ## 8. Adding tests
 

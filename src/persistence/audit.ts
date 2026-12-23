@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { newId } from './ids.ts';
-import { jsonValue, numberValue, stringValue } from './rows.ts';
+import { jsonValue, numberValue, stringValue, type Row } from './rows.ts';
 
 export interface AuditEvent {
   readonly id: string;
@@ -42,10 +42,15 @@ export function appendAuditEvent(db: DatabaseSync, input: AppendAuditInput): str
   return id;
 }
 
+export interface AuditEventFilter {
+  /** An exact kind of record, such as `claim`. */
+  readonly entityType?: string;
+}
+
 export function listAuditEvents(
   db: DatabaseSync,
   projectId: string,
-  options: { limit?: number; offset?: number } = {},
+  options: { limit?: number; offset?: number } & AuditEventFilter = {},
 ): AuditEvent[] {
   const limit = Math.min(Math.max(options.limit ?? 100, 1), 500);
   const offset = Math.max(options.offset ?? 0, 0);
@@ -53,27 +58,58 @@ export function listAuditEvents(
     .prepare(
       `SELECT id, project_id, actor, action, entity_type, entity_id, details_json, created_at
        FROM audit_events
-       WHERE project_id = ?
+       WHERE project_id = ? AND (? IS NULL OR entity_type = ?)
        ORDER BY created_at DESC, rowid DESC
        LIMIT ? OFFSET ?`,
     )
-    .all(projectId, limit, offset)
-    .map((row) => ({
-      id: stringValue(row, 'id'),
-      projectId: stringValue(row, 'project_id'),
-      actor: stringValue(row, 'actor'),
-      action: stringValue(row, 'action'),
-      entityType: stringValue(row, 'entity_type'),
-      entityId: stringValue(row, 'entity_id'),
-      details: jsonValue<Record<string, unknown>>(row, 'details_json'),
-      createdAt: stringValue(row, 'created_at'),
-    }));
+    .all(projectId, options.entityType ?? null, options.entityType ?? null, limit, offset)
+    .map(mapEvent);
 }
 
-export function countAuditEvents(db: DatabaseSync, projectId: string): number {
+function mapEvent(row: Row): AuditEvent {
+  return {
+    id: stringValue(row, 'id'),
+    projectId: stringValue(row, 'project_id'),
+    actor: stringValue(row, 'actor'),
+    action: stringValue(row, 'action'),
+    entityType: stringValue(row, 'entity_type'),
+    entityId: stringValue(row, 'entity_id'),
+    details: jsonValue<Record<string, unknown>>(row, 'details_json'),
+    createdAt: stringValue(row, 'created_at'),
+  };
+}
+
+/** The whole log, newest first. For the project export, which has to be complete to be a record. */
+export function exportAuditEvents(db: DatabaseSync, projectId: string): AuditEvent[] {
+  return db
+    .prepare(
+      `SELECT id, project_id, actor, action, entity_type, entity_id, details_json, created_at
+       FROM audit_events WHERE project_id = ? ORDER BY created_at DESC, rowid DESC`,
+    )
+    .all(projectId)
+    .map(mapEvent);
+}
+
+/** Kinds of record that have events, for a filter that offers only choices with results. */
+export function listAuditEntityTypes(db: DatabaseSync, projectId: string): string[] {
+  return db
+    .prepare('SELECT DISTINCT entity_type FROM audit_events WHERE project_id = ? ORDER BY 1')
+    .all(projectId)
+    .map((row) => stringValue(row, 'entity_type'));
+}
+
+export function countAuditEvents(
+  db: DatabaseSync,
+  projectId: string,
+  filter: AuditEventFilter = {},
+): number {
+  const entityType = filter.entityType ?? null;
   const row = db
-    .prepare('SELECT COUNT(*) AS count FROM audit_events WHERE project_id = ?')
-    .get(projectId);
+    .prepare(
+      `SELECT COUNT(*) AS count FROM audit_events
+       WHERE project_id = ? AND (? IS NULL OR entity_type = ?)`,
+    )
+    .get(projectId, entityType, entityType);
   if (row === undefined) {
     return 0;
   }

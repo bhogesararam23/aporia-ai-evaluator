@@ -26,10 +26,16 @@ import {
 import {
   deriveEvidenceStatus,
   resolvePropositionConclusion,
+  underlyingSourceIdentity,
   type RecordedPropositionAssessment,
 } from '../../core/evidence.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
 import { enumValue } from '../../core/validation.ts';
+import { listSubjectDisputes } from '../../persistence/repositories/disputes.ts';
+import { duplicateList, projectDuplicates } from '../views/sourceReview.ts';
+import { needsAttention } from '../../core/sourceReview.ts';
+import { latestSourceChecks } from '../../persistence/repositories/sourceChecks.ts';
+import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
 import { AppError } from '../../errors.ts';
 import {
   addClaimRevision,
@@ -337,19 +343,63 @@ function assessmentFields(
   `;
 }
 
+/** What is known about the project's sources beyond the evidence itself, read once for the whole page. */
+function sourceSignals(context: RequestContext, projectId: string) {
+  return {
+    checks: latestSourceChecks(context.deps.db, projectId),
+    duplicates: projectDuplicates(context.deps.db, projectId),
+  };
+}
+
 function evidenceDisplay(
   context: RequestContext,
   projectId: string,
   claimId: string,
   propositionId: string,
   rows: ReturnType<typeof listPropositionEvidence>,
+  { checks, duplicates }: ReturnType<typeof sourceSignals>,
   values: Values,
   issues: readonly ValidationIssue[],
 ): Html {
   if (rows.length === 0) {
     return html`<p class="muted">No evidence relationships recorded.</p>`;
   }
+  const supporting = new Set(
+    rows
+      .filter(
+        (row) => row.relationship.supersededBy === null && row.relationship.relation === 'SUPPORTS',
+      )
+      .map((row) => row.source.id),
+  );
+  // The rule already counts a shared address once and a source marked as related not at all.
+  const countedTwice = (left: string, right: string): boolean => {
+    const pair = [duplicates.sources.get(left), duplicates.sources.get(right)];
+    const [first, second] = pair.map((source) =>
+      source === undefined || source.independence === 'RELATED'
+        ? null
+        : underlyingSourceIdentity({ sourceId: source.id, canonicalUri: source.canonicalUri }),
+    );
+    return first !== null && second !== null && first !== second;
+  };
+  const twins = [...supporting].flatMap((sourceId) => {
+    const others = (duplicates.found.get(sourceId) ?? []).filter(
+      (entry) =>
+        supporting.has(entry.sourceId) &&
+        sourceId < entry.sourceId &&
+        countedTwice(sourceId, entry.sourceId),
+    );
+    return others.length === 0 ? [] : [{ sourceId, others }];
+  });
   return html`
+    ${twins.map(
+      (entry) => html`
+        <div class="notice" role="note">
+          <strong>One source may be counted twice here.</strong>
+          Compared with “${duplicates.sources.get(entry.sourceId)?.title ?? entry.sourceId}”:
+          ${duplicateList(projectId, duplicates.sources, entry.others)}
+        </div>
+      `,
+    )}
     <div class="stack">
       <p class="small muted">
         These relationships and the derived status summarize what a reviewer recorded. They are not
@@ -365,12 +415,25 @@ function evidenceDisplay(
               ${SOURCE_TYPE_LABELS[row.source.sourceType]} ·
               ${SOURCE_INDEPENDENCE_LABELS[row.source.independence]}
             </p>
-            <p><strong>${row.source.title}</strong> ${externalUrl(row.source.canonicalUri)}</p>
+            <p>
+              <a href="/projects/${projectId}/sources/${row.source.id}"
+                ><strong>${row.source.title}</strong></a
+              >
+              ${externalUrl(row.source.canonicalUri)}
+            </p>
+            ${
+              needsAttention(checks.get(row.source.id)?.outcome ?? null)
+                ? html`<p class="notice" role="note">
+                    A source of this evidence has changed since it was read.
+                    <a href="/projects/${projectId}/sources/${row.source.id}">See the check</a>
+                  </p>`
+                : ''
+            }
             <p class="small muted">
               Locator: ${row.evidence.locator} · extracted
               ${formatDateTime(row.evidence.extractedAt)}
             </p>
-            <pre class="raw-answer">${row.evidence.excerpt}</pre>
+            <pre class="raw-answer" tabindex="0">${row.evidence.excerpt}</pre>
             <p><strong>Rationale:</strong> ${row.relationship.rationale}</p>
             <p class="small muted">
               Reviewer: ${row.relationship.reviewer} · ${formatDateTime(row.relationship.createdAt)}
@@ -443,6 +506,7 @@ function propositionBlock(
   canAssess: boolean,
   canAdd: boolean,
   sources: ReturnType<typeof listSources>,
+  signals: ReturnType<typeof sourceSignals>,
   values: Values,
   issues: readonly ValidationIssue[],
 ): Html {
@@ -511,7 +575,7 @@ function propositionBlock(
           : ''
       }
       <h4>Evidence</h4>
-      ${evidenceDisplay(context, projectId, claimId, proposition.id, relationships, values, issues)}
+      ${evidenceDisplay(context, projectId, claimId, proposition.id, relationships, signals, values, issues)}
       ${evidenceFields(context, proposition.id, claimId, sources, values, issues)}
       ${
         canAssess
@@ -634,13 +698,15 @@ function claimDetailPage(
   const issues = options.issues ?? [];
   const canAdd = canAddProposition(claim.claim.status);
   const canAssess = canRecordPropositionAssessment(claim.claim.status);
+  const disputes = listSubjectDisputes(context.deps.db, projectId, 'CLAIM', claimId);
+  const signals = sourceSignals(context, projectId);
   const body = html`
     ${pageHeader(
       claim.currentRevision?.text ?? 'Claim revision unavailable',
       `${CLAIM_STATUS_LABELS[claim.claim.status]} · ${plural(claim.propositions.length, 'proposition')}`,
       html`<a class="button" href="/projects/${projectId}/claims">All claims</a>`,
     )}
-    ${errorSummary(issues)}
+    ${errorSummary(issues)} ${openDisputeNotice(projectId, disputes)}
     <div class="grid">
       <section class="card">
         <h2>Current revision</h2>
@@ -722,6 +788,7 @@ function claimDetailPage(
                 canAssess,
                 canAdd,
                 sources,
+                signals,
                 values,
                 issues,
               ),
@@ -741,6 +808,8 @@ function claimDetailPage(
                 ${csrfField(context.csrfToken)}
                 ${textareaField({
                   name: 'text',
+                  // The revision form on the same page has a `text` field too.
+                  scope: 'proposition',
                   label: 'Proposition text',
                   value: valueOf(values, 'text'),
                   issues,
@@ -773,6 +842,7 @@ function claimDetailPage(
             Review has started, so decomposition is locked. Create a new revision to change it.
           </p>`
     }
+    ${disputePanel({ projectId, subjectType: 'CLAIM', subjectId: claimId, disputes })}
   `;
   return page(
     'Claim',
@@ -809,7 +879,12 @@ export const claimRoutes: RouteDefinition[] = [
                 >`,
               )
             : html`
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Claims in ${detail.project.name}"
+                >
                   <table>
                     <caption>
                       Claims in ${detail.project.name}

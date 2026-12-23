@@ -148,10 +148,10 @@ function asV3Snapshot(
   return stored as unknown as ReportSnapshot;
 }
 
-test('a new report is written as metrics-v4 under report-template-v4', () => {
+test('a new report is written as metrics-v5 under report-template-v5', () => {
   const snapshot = buildReportSnapshot(inputWithClaims());
-  assert.equal(snapshot.templateVersion, 'report-template-v4');
-  assert.equal(snapshot.report.metricsVersion, 'metrics-v4');
+  assert.equal(snapshot.templateVersion, 'report-template-v5');
+  assert.equal(snapshot.report.metricsVersion, 'metrics-v5');
   const block = snapshot.runs[0]?.metrics.claimLevel;
   assert.notEqual(block, undefined);
   assert.equal(block?.statementsRecorded, 2);
@@ -197,7 +197,20 @@ test('a metrics-v3 snapshot describes its single review figure as unfinished rev
   assert.doesNotMatch(html, /Review progress —/);
 });
 
-test('a metrics-v4 snapshot states review progress as its own counts', () => {
+test('a metrics-v4 snapshot renders without the label metrics-v5 added', () => {
+  const current = buildReportSnapshot(inputWithClaims({ unassessed: true }));
+  const text = JSON.stringify(current)
+    .replaceAll('metrics-v5', 'metrics-v4')
+    .replaceAll(',"SOURCE_NOT_FOUND":0', '');
+  assert.notEqual(text, JSON.stringify(current).replaceAll('metrics-v5', 'metrics-v4'));
+  const html = renderReport(JSON.parse(text) as typeof current, {
+    supersededByReportId: null,
+  }).value;
+  assert.match(html, /metrics-v4/);
+  assert.doesNotMatch(html, /undefined|NaN|SOURCE_NOT_FOUND/);
+});
+
+test('a current snapshot states review progress as its own counts', () => {
   const html = renderReport(buildReportSnapshot(inputWithClaims({ unassessed: true })), {
     supersededByReportId: null,
   }).value;
@@ -218,4 +231,68 @@ test('a label that overstates its relevance is named as a conflict in the v4 rep
     supersededByReportId: null,
   }).value;
   assert.match(html, /relevance does not support/);
+});
+
+test('a report-template-v4 snapshot says it recorded no disputes, checks or cited pages, not that there were none', () => {
+  const snapshot = { ...buildReportSnapshot(baseInput()), templateVersion: 'report-template-v4' };
+  const text = renderReport(snapshot).value;
+  for (const what of ['crawler-policy checks', 'cited pages', 'disputes']) {
+    assert.match(text, new RegExp(`report-template-v4,\\s+which did not record\\s+${what}`));
+  }
+  assert.doesNotMatch(text, /No dispute or correction request was recorded/);
+});
+
+test('disputes, crawler-policy checks and cited pages are shown and change no figure', () => {
+  const before = buildReportSnapshot(baseInput());
+  const after = buildReportSnapshot({
+    ...baseInput(),
+    disputes: [
+      {
+        referenceNumber: 1,
+        subjectType: 'CLAIM',
+        subjectId: 'clm_1',
+        subjectLabel: 'A claim',
+        challengedStatement: '<b>Built alone</b>',
+        status: 'UNDER_REVIEW',
+        unresolved: true,
+        receivedAt: '2026-12-01',
+        latestRationale: null,
+        latestAt: '2026-12-01T00:00:00.000Z',
+      },
+    ],
+    sitePolicyAudits: [
+      {
+        id: 'spa_1',
+        label: 'After launch',
+        siteUrl: 'https://example.com/',
+        auditedAt: '2026-12-01T00:00:00.000Z',
+        methodologyVersion: 'site-policy-audit-v1',
+        hasRobots: true,
+        hasSitemap: false,
+        findings: [],
+        unavailableChecks: [{ code: 'LIVE', label: 'Live file', reason: 'Not fetched.' }],
+      },
+    ],
+    citedPages: [
+      { identity: 'https://example.com/a', citations: 3, linkedCitations: 1, sourceTitles: ['A'] },
+    ],
+  });
+  assert.deepEqual(after.runs, before.runs);
+  assert.deepEqual(after.coverage, before.coverage);
+  assert.equal(after.limitations.length, before.limitations.length + 3);
+  assert.ok(after.unavailableChecks.some((check) => check.code === 'LIVE'));
+  const text = renderReport(after).value;
+  assert.match(text, /under\s+an\s+unresolved\s+challenge\s+when\s+it\s+was\s+generated/);
+  assert.match(text, /&lt;b&gt;Built alone/);
+  assert.match(text, /1\s+of\s+3:\s+A/);
+});
+
+test('a report says how many cited sources nobody could find', () => {
+  const text = JSON.stringify(buildReportSnapshot(inputWithClaims({ unassessed: true })));
+  assert.match(text, /"SOURCE_NOT_FOUND":0/);
+  const stored = JSON.parse(
+    text.replaceAll('"SOURCE_NOT_FOUND":0', '"SOURCE_NOT_FOUND":3'),
+  ) as ReturnType<typeof buildReportSnapshot>;
+  const html = renderReport(stored, { supersededByReportId: null }).value;
+  assert.match(html, /No such source was found, so nothing supports the statement:\s+3/);
 });

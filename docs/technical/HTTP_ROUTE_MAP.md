@@ -40,9 +40,11 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/claims/:claimId/propositions/:propositionId/evidence` | Add evidence and relationship |
 | POST | `/projects/:projectId/claims/:claimId/propositions/:propositionId/assessments` | Add human proposition assessment |
 | POST | `/projects/:projectId/claims/:claimId/propositions/:propositionId/relationships/:relationshipId/supersede` | Supersede relationship with history |
-| GET | `/projects/:projectId/sources` | Source list |
+| GET | `/projects/:projectId/sources` | Source list; `?review=due` and `?days=` show those not looked at lately |
 | GET | `/projects/:projectId/sources/new` | Source entry form |
 | POST | `/projects/:projectId/sources` | Create source |
+| GET | `/projects/:projectId/sources/:sourceId` | One source: as recorded, later checks, the claims resting on it, disputes |
+| POST | `/projects/:projectId/sources/:sourceId/checks` | Record another look at a source; changes no evidence |
 | GET | `/projects/:projectId/query-sets` | Query-set list |
 | GET | `/projects/:projectId/query-sets/new` | Draft query-set form |
 | POST | `/projects/:projectId/query-sets` | Create draft query set |
@@ -52,7 +54,8 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/query-sets/:setId/approve` | Approve and freeze query set |
 | POST | `/projects/:projectId/query-sets/:setId/clone` | Clone approved set into a new draft version |
 | GET | `/projects/:projectId/runs` | Manual run list |
-| GET | `/projects/:projectId/runs/new` | Create run form |
+| GET | `/projects/:projectId/runs/new` | Create run form; `?from=` fills in an earlier run’s conditions |
+| GET | `/projects/:projectId/runs/:runId/capture-template.json` | Import file with a blank row for each unanswered question |
 | POST | `/projects/:projectId/runs` | Create open run from approved set |
 | GET | `/projects/:projectId/runs/:runId` | Run conditions, metrics preview, observations, controls |
 | POST | `/projects/:projectId/runs/:runId/observations` | Add manual observation |
@@ -72,6 +75,12 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/runs/:runId/finalize` | Finalize run |
 | POST | `/projects/:projectId/runs/:runId/cancel` | Cancel run with reason |
 | POST | `/projects/:projectId/runs/:runId/import` | Atomic JSON observation import |
+| GET | `/projects/:projectId/search` | Words in the project’s current records, grouped by kind; `?q=` |
+| GET | `/projects/:projectId/trends` | Finalized runs that satisfy the comparability rule, side by side, and why the others are not comparable |
+| GET | `/projects/:projectId/citations` | Cited pages grouped by address, with link state and counts per site; `?show=unlinked` filters |
+| GET | `/projects/:projectId/citations/:citationId` | Every citation of that page, source suggestions, link and withdraw forms |
+| POST | `/projects/:projectId/citations/:citationId/link` | Link every unlinked citation of that page to one source |
+| POST | `/projects/:projectId/citations/:citationId/links/:linkId/withdraw` | Withdraw a link with a reason; the record is retained |
 | GET | `/projects/:projectId/findings` | Tracked findings with a status filter and per-project numbering |
 | GET | `/projects/:projectId/findings/new` | Raise-a-finding form; optional query parameters prefill a pointer and a report-suggestion handoff |
 | POST | `/projects/:projectId/findings` | Create a finding open; a half-filled pointer is refused rather than dropped |
@@ -87,6 +96,16 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/audits` | Parse and store local audit |
 | GET | `/projects/:projectId/audits/:auditId` | Audit findings, unavailable checks, metadata |
 | GET | `/projects/:projectId/audits/:auditId/export.json` | Audit JSON export; audits the export |
+| GET | `/projects/:projectId/crawler-policy` | Crawler-policy check list |
+| GET | `/projects/:projectId/crawler-policy/new` | Paste robots.txt and sitemap text; nothing is fetched |
+| POST | `/projects/:projectId/crawler-policy` | Analyse and store the supplied text; 422 preserves it |
+| GET | `/projects/:projectId/crawler-policy/:policyId` | Findings, per-crawler decisions with the deciding line, checks not performed |
+| GET | `/projects/:projectId/crawler-policy/:policyId/export.json` | Check JSON export; audits the export |
+| GET | `/projects/:projectId/disputes` | Challenges to records and their status |
+| GET | `/projects/:projectId/disputes/new` | Dispute form; `?subjectType=&subjectId=` name the record, 404 when it is not in the project |
+| POST | `/projects/:projectId/disputes` | Record a challenge; the challenged record is unchanged |
+| GET | `/projects/:projectId/disputes/:disputeId` | The challenge, the record as it read then, and every step since |
+| POST | `/projects/:projectId/disputes/:disputeId/events` | Record a review step, decision, withdrawal or appeal; 409 for an invalid step |
 | GET | `/projects/:projectId/reports` | Report list and generation form |
 | POST | `/projects/:projectId/reports` | Generate immutable project snapshot |
 | GET | `/projects/:projectId/reports/:reportId` | Readable snapshot report |
@@ -94,6 +113,8 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | GET | `/projects/:projectId/reports/:reportId/metrics.csv` | Metrics CSV; audits the export |
 | GET | `/projects/:projectId/reports/:reportId/findings.csv` | Findings CSV; audits the export |
 | GET | `/projects/:projectId/reports/:reportId/observations.csv` | Observation evidence CSV; audits the export |
+| GET | `/projects/:projectId/reports/:reportId/share` | Choose what to withhold from a shared copy; everything is selected at first |
+| POST | `/projects/:projectId/reports/:reportId/share` | Preview, or download as one HTML or JSON file; a download is audited, the blanked words are not recorded |
 | GET | `/projects/:projectId/achievements` | Achievement record list and draft/approval state |
 | GET | `/projects/:projectId/achievements/new` | Create-achievement form from project claims and evidence |
 | POST | `/projects/:projectId/achievements` | Create a draft achievement with revision 1 |

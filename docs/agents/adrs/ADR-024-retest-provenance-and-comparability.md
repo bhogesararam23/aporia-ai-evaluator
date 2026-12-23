@@ -1,6 +1,7 @@
 # ADR-024: Bind Retest Statuses to Their Comparison, Persist the Focus Metric, and Version Comparability
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-02
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-013, ADR-019, ADR-021, ADR-023

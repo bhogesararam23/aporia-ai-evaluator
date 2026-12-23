@@ -1,6 +1,7 @@
 # ADR-027: Persist Review Provenance, Bind Adjudications to Their Disagreement, and Freeze Corpora as Deterministic Releases
 
-- Status: Proposed — **implemented and tested, not owner-accepted**; additive local tooling only
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-05
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-026, ADR-020, ADR-022, ADR-015, ADR-025, ADR-013, ADR-017

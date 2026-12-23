@@ -1,6 +1,6 @@
 # Local Operations Runbook
 
-- Scope: local core v0.1–v0.7 on a single operator workstation
+- Scope: local core v0.1–v0.8 on a single operator workstation
 - Status: Implemented, not a production operations plan
 - Date: 2026-11-05 (v0.7 added §9's provenance and roster rules and §10 for corpus releases and batch recovery)
 
@@ -84,7 +84,9 @@ Data may contain personal or sensitive material. Backups and exports are subject
 
 ## 4. Reset, export, and deletion
 
-- **Export** from a project overview: “Export project JSON” (`schemaVersion: project-export-v2`). Export actions are recorded as audit events and include claims, sources, evidence, query sets, runs, raw observations, local HTML snapshots, reports, remediation findings with their status history and recorded retest comparisons, achievement records and their revisions/approvals, and recent audit events. `project-export-v1` predates the remediation workflow and omitted findings and comparisons; v2 adds them without renaming any earlier key.
+- **Share a report** from its page with “Share a copy”. Choose what to withhold, add words to blank out, and read the
+  preview before downloading. The stored report does not change, and the words you typed are not stored.
+- **Export** from a project overview: “Export project JSON” (`schemaVersion: project-export-v2`). Export actions are recorded as audit events and include claims, sources, evidence, query sets, runs, raw observations, local HTML snapshots, reports, remediation findings with their status history and recorded retest comparisons, achievement records and their revisions/approvals, disputes, crawler-policy checks, citation links, source checks, and every audit event (before v0.9, only the latest 500). `project-export-v1` predates the remediation workflow and omitted findings and comparisons; v2 adds them without renaming any earlier key.
 - **Achievement records** are created and revised from the project's claims and evidence. A revision is a draft until an operator explicitly approves the current revision with a note and the exact title. Approved current revisions can be downloaded as HTML and JSON-LD from the achievement page; the download is audited and is not a publication action.
 - **Delete** from a project overview: type the exact project name on the confirmation page. Deletion cascades through project-owned records, including local audit events. This is disclosed in the UI and runbook. It cannot be undone from within the application.
 - **Fresh development instance:** stop the server, move or remove the configured data directory, and restart. This is destructive; use a separate data directory rather than deleting a directory you do not recognize.
@@ -144,11 +146,12 @@ path or secrets.
 correct. It drives the whole working sequence through the forms the running server actually served —
 project and target entity through claim, proposition, evidence, reviewed conclusion, query set, run,
 captured answer, statement decomposition, citation mappings, assessments, corrections and voids,
-finalization, reports, the offline benchmark, findings, a retest comparison, exports, and finally
+finalization, reports, the offline benchmark, findings, a retest comparison, exports, a crawler-policy
+check, a dispute, a source check, a redacted report copy, search and a repeated run, and finally
 backup, verification, restore and a read-back of the restored records. It exits zero only when every
 step passed and none was left unrun; a step it could not complete is reported as unverified with the
 page's own refusal message. Run it after any change to a form, a route, a metric, or a lifecycle rule.
-It binds a port and writes temporary directories, so it is run locally rather than in CI.
+It binds a port and writes temporary directories. CI runs it on Linux, macOS and Windows.
 
 The automated suite and the manual browser verification are described in [Testing](../TESTING.md).
 
@@ -195,7 +198,15 @@ npm run benchmark:case -- adjudicate --corpus ./corpus-merged --adjudications ./
 # 6. Audit corpus readiness and provenance. This reports coverage, authorisation, agreement state, roster
 #    gaps and stale/unbound decisions — never accuracy; it always prints accuracyClaimable=false.
 npm run benchmark:case -- audit --corpus ./corpus-final
+
+# 7. See what is still to collect for a target you choose, and how far reviewers agree beyond chance.
+npm run benchmark:case -- plan --corpus ./corpus-final --per-stratum 10
+npm run benchmark:case -- agreement --corpus ./corpus-final --out ./agreement.json
 ```
+
+If a command says that its output is being written by another one, wait for that command. If none is running, one was
+stopped while writing: delete the `.lock` file that the message names and run it again. A merge or adjudication that was
+interrupted also asks for `--recover`; see section 10.
 
 Treat `./corpus`, `./packets` and `./returned` with the same care as the database: they may contain
 sensitive claims and evidence excerpts and are operator-managed local files. These are workflow *artifact*
@@ -260,7 +271,7 @@ npm run benchmark -- --corpus ./corpus-final \
 npm run benchmark:verify -- --record ./reports/run-one.record.json \
   --corpus ./corpus-final --manifest ./releases/release-one.json --report ./reports/run-one.json
 #    VERIFIED, or it names every field that no longer agrees: MANIFEST-TAMPERED, CORPUS-DRIFTED,
-#    REPORT-CONTENT, REPORT-TEXT, VERSION-DRIFT, CASE-COUNT, INCOMPLETE-ARTIFACT.
+#    REPORT-CONTENT, REPORT-TEXT, VERSION-DRIFT, STRATA-DRIFT, CASE-COUNT, INCOMPLETE-ARTIFACT.
 ```
 
 An unbound run (`--release` omitted) still works and still produces a receipt, which records `releaseId: null`

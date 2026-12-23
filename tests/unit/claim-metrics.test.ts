@@ -207,15 +207,18 @@ test('citation support counts each mapping and never folds partial support into 
           mapping('DOES_NOT_SUPPORT', { citationId: 'cit_2' }),
         ],
       }),
+      claim({ claimId: 'i', citationMappings: [mapping('SOURCE_NOT_FOUND')] }),
     ]),
   );
-  assert.equal(claimLevel.claimCitationSupportRate.denominator, 6);
+  // An invented source counts against the rate; an unreadable or uncaptured one does not.
+  assert.equal(claimLevel.claimCitationSupportRate.denominator, 7);
   assert.equal(claimLevel.claimCitationSupportRate.numerator, 2);
   assert.deepEqual(claimLevel.claimCitationSupportRate.breakdown, {
     SUPPORTS: 2,
     PARTIALLY_SUPPORTS: 1,
     SUPPORTS_WITH_CONDITIONS: 1,
     DOES_NOT_SUPPORT: 2,
+    SOURCE_NOT_FOUND: 1,
   });
   const reasons = claimLevel.claimCitationSupportRate.exclusions.map((row) => [
     row.reason,

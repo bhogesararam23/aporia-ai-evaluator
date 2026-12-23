@@ -6,7 +6,7 @@ A report must allow a reader to understand what was tested, what was observed, w
 finding, and what cannot be concluded. It must not imply comprehensive coverage when only a sample was
 tested.
 
-## What local core v0.4 renders
+## What local core renders (v0.4, extended in v0.9)
 
 A report is an immutable snapshot built from persisted records at generation time: scope and
 authorization basis, method, the metric version that produced every figure, evidence-rule version,
@@ -14,12 +14,17 @@ template version, per-metric numerator, denominator, exclusions and null states,
 recorded evidence and any rule/human disagreement, local HTML audits, finalized runs, the statement-level
 block with its eligibility exclusions named, review progress counted apart from every rate, tracked
 findings with their history and recorded comparisons, remediation suggestions, limitations, and the checks
-that were unavailable rather than passed. The current template is `report-template-v4`; `report-template-v1`
-to `v3` and `metrics-v1` to `v3` snapshots render exactly the figures they were written with and are never
+that were unavailable rather than passed. The current template is `report-template-v5`; `report-template-v1`
+to `v4` and `metrics-v1` to `v3` snapshots render exactly the figures they were written with and are never
 recalculated under newer semantics, and an absent block is shown as "not recorded", never as zero. A newer
 report marks an older one superseded by reference; it does not rewrite it. Findings, statement narratives
 and comparison reasons are included, so a report or export may carry an operator's written account of a
 wrong statement about a real person, and sharing it remains the operator's judgement.
+
+Since v0.9 (`report-template-v5`) a report also carries the disputes, the crawler-policy checks and the cited pages that
+existed when it was generated. Earlier snapshots say that they did not record them. A copy can be made with chosen kinds
+of text withheld ([ADR-033](../agents/adrs/ADR-033-report-redaction.md)): it marks each gap, lists what was withheld, and
+leaves every figure in place. The stored report never changes.
 
 ## Required sections
 

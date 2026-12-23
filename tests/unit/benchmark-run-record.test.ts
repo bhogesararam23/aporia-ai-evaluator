@@ -114,10 +114,9 @@ test('the receipt carries the contract versions that actually applied to the run
   assert.equal(record.versions.reportVersion, BENCHMARK_REPORT_VERSION);
   assert.equal(record.versions.methodologyVersion, METHODOLOGY_VERSION);
   assert.equal(record.versions.metricsVersion, METRICS_VERSION);
-  // The rule in force, not the proposal: recording `evidence-aggregation-v2` here would claim a default the
-  // owner has not accepted (ADR-025 stays Proposed).
+  // The rule in force since ADR-025 was accepted in part.
   assert.equal(record.versions.evidenceRuleVersion, EVIDENCE_RULE_VERSION);
-  assert.equal(EVIDENCE_RULE_VERSION, 'evidence-aggregation-v1');
+  assert.equal(EVIDENCE_RULE_VERSION, 'evidence-aggregation-v2');
 });
 
 test('an unbound run says so instead of inventing a release identity', () => {

@@ -2,6 +2,8 @@ import { validateReportInput } from '../../core/inputs.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
 import type { ReportSnapshot } from '../../reporting/types.ts';
 import { findingsCsv, metricsCsv, observationsCsv } from '../../reporting/csv.ts';
+import { listSubjectDisputes } from '../../persistence/repositories/disputes.ts';
+import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
 import { AppError } from '../../errors.ts';
 import { getProjectOrThrow } from '../../persistence/repositories/projects.ts';
 import {
@@ -38,7 +40,7 @@ function page(title: string, body: Html, projectId: string, notice: string | nul
   });
 }
 
-function snapshotOf(report: ReportRecord): ReportSnapshot {
+export function snapshotOf(report: ReportRecord): ReportSnapshot {
   const snapshot = report.snapshot;
   if (
     typeof snapshot !== 'object' ||
@@ -50,14 +52,19 @@ function snapshotOf(report: ReportRecord): ReportSnapshot {
   return snapshot as ReportSnapshot;
 }
 
-function recordReportExport(context: RequestContext, report: ReportRecord, format: string): void {
+export function recordReportExport(
+  context: RequestContext,
+  report: ReportRecord,
+  format: string,
+  details: Record<string, unknown> = {},
+): void {
   appendAuditEvent(context.deps.db, {
     projectId: report.projectId,
     actor: context.deps.config.operator,
     action: 'report.exported',
     entityType: 'report',
     entityId: report.id,
-    details: { format, reportNumber: report.reportNumber },
+    details: { format, reportNumber: report.reportNumber, ...details },
     at: context.now,
   });
 }
@@ -103,7 +110,12 @@ function reportsListPage(
             'Generate a report after recording claims and at least one finalized run. An empty project can still produce an honest empty report.',
           )
         : html`
-            <div class="table-wrap">
+            <div
+              class="table-wrap"
+              tabindex="0"
+              role="region"
+              aria-label="Report snapshots for ${project.project.name}"
+            >
               <table>
                 <caption>
                   Report snapshots for ${project.project.name}
@@ -189,6 +201,7 @@ export const reportRoutes: RouteDefinition[] = [
         throw new AppError('NOT_FOUND', 'Report not found.');
       }
       const snapshot = snapshotOf(report);
+      const disputes = listSubjectDisputes(context.deps.db, projectId, 'REPORT', report.id);
       const body = html`
         <div class="report-actions">
           <a class="button" href="/projects/${projectId}/reports">All reports</a>
@@ -201,8 +214,16 @@ export const reportRoutes: RouteDefinition[] = [
           <a class="button" href="/projects/${projectId}/reports/${report.id}/findings.csv"
             >Download findings CSV</a
           >
+          <a class="button" href="/projects/${projectId}/reports/${report.id}/observations.csv"
+            >Download observations CSV</a
+          >
+          <a class="button button-primary" href="/projects/${projectId}/reports/${report.id}/share"
+            >Share a copy</a
+          >
         </div>
+        ${openDisputeNotice(projectId, disputes)}
         ${renderReport(snapshot, { supersededByReportId: report.supersededByReportId })}
+        ${disputePanel({ projectId, subjectType: 'REPORT', subjectId: report.id, disputes })}
         <p class="small muted">
           Project: ${project.project.name} · Report record ${report.id} · created
           ${formatDateTime(report.createdAt)}.

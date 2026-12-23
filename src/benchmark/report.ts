@@ -257,9 +257,8 @@ export function buildBenchmarkReport(
   };
   const evidenceRules = evidenceRuleRegressions(validation.cases);
   // Pair each proposition's v1 and v2 rows to report where the two rules disagree, without
-  // resolving one into the other. A v2 divergence from a gold label is not a code regression — the
-  // product default is still v1 and v2 is only the ADR-025 proposal — so these are analysis, never
-  // part of the failing gate.
+  // resolving one into the other. These are analysis, never part of the
+  // failing gate: only the rule in force (`EVIDENCE_RULE_VERSION`) is regression-scored.
   const byProposition = new Map<string, Record<string, EvidenceRuleRow>>();
   for (const row of evidenceRules) {
     const bucket = byProposition.get(`${row.caseId}/${row.propositionId}`) ?? {};

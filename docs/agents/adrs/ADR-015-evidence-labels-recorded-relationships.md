@@ -1,6 +1,7 @@
 # ADR-015: Evidence Labels Describe Recorded Relationships, Not Verified Truth
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-30
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-002, ADR-006, ADR-009, ADR-014

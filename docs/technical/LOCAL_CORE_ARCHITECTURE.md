@@ -1,8 +1,8 @@
-# Local Core Architecture (v0.4)
+# Local Core Architecture (v0.8)
 
 - Status: Implemented and verified against the running application
-- Date: 2026-11-02
-- Related: ADR-008 through ADR-024
+- Date: 2026-12-23
+- Related: ADR-008 through ADR-028
 - Scope: the runnable local application in this repository, not a production or multi-user architecture
 
 ## 1. Purpose and constraints
@@ -35,18 +35,26 @@ src/
     validation.ts           text, URL, timestamp, locale, and range validation
     inputs.ts               boundary validators for every workflow input
     evidence.ts             deterministic evidence aggregation and human/rule resolution
-    metrics.ts              metrics v2 definitions and calculations; v1 snapshots remain readable
+    metrics.ts              observation-level metrics and intent-group coverage
+    answerClaims.ts         statement, relevance, fidelity, attribution and citation-support vocabularies
+    answerClaimInputs.ts    statement input validation and quote location
+    claimEligibility.ts     which statements may enter a denominator, and the reason when they may not
+    claimMetrics.ts         statement-level metrics (metrics-v5)
+    metricsCommon.ts        shared metric result and exclusion types
+    findings.ts             remediation finding lifecycle; findingInputs.ts validates its forms
+    runComparison.ts        comparability rule and retest comparison
     achievements.ts         achievement draft validation, support states and canonical revision content
     versions.ts             methodology, rule, and metric versions
   persistence/              SQLite, migrations, repositories, audit events
-    migrations/             seven forward, checksummed SQL migrations
+    migrations/             eleven forward, checksummed SQL migrations
     backup.ts               consistent snapshot, manifest validation, safety backup and restore
-    repositories/           project, entity, claim, evidence, query set, run, audit, report, achievement
+    repositories/           project, entity, claim, evidence, query set, run, answer claim, finding, audit, report, achievement
   website/                  local-only HTML analysis; no network access
   reporting/                immutable snapshot construction, JSON/CSV, and achievement HTML/JSON-LD exports
+  benchmark/                offline case contract, review workflow, scoring, releases and run receipts; pure
   app/                      HTTP, validation orchestration, views, and workflows
     http/                   request pipeline, router, sessions, CSRF, body limits, responses
-    routes/                 home, projects, entities, claims, sources, query sets, runs, audits, achievement records, reports
+    routes/                 home, projects, entities, claims, sources, query sets, runs, answer claims, findings, audits, achievement records, reports
     views/                  escaped HTML rendering, accessible components, achievement preview, report rendering
     importObservations.ts   atomic JSON observation import validation
     reportingService.ts     maps persisted records to reporting input and stores snapshots; project export
@@ -64,6 +72,7 @@ The dependency rules are enforced by `scripts/check-boundaries.ts` and `tests/un
 | `website` | `parse5`, Node built-ins, website modules | persistence, reporting, app, infrastructure |
 | `persistence` | Node built-ins, core types, infrastructure modules | website, reporting, app |
 | `reporting` | Node built-ins, core types, reporting modules | persistence, website, app, infrastructure |
+| `benchmark` | `core`, Node built-ins | website, persistence, reporting, app, infrastructure, third-party packages |
 | `app` | all modules | no restriction beyond ordinary layering |
 | `server.ts` | composition root; may import config, persistence, and app | no external provider or network client |
 
@@ -101,7 +110,7 @@ The user workflow maps to persisted records:
 11. Immutable report snapshot built from all current records.
 12. JSON, metrics CSV, and findings CSV exports rendered from the stored snapshot.
 
-The key separation is that a provider observation, an evidence relationship, a human assessment, and a report are distinct records. Supporting and contradictory evidence can coexist. A provider error is an eligibility exclusion, not a negative answer. See [Evaluator methodology](../evaluator/EVALUATOR_METHODOLOGY.md), [Implemented metrics v1](../evaluator/IMPLEMENTED_METRICS_V1.md), and [Local schema](LOCAL_SCHEMA.md).
+The key separation is that a provider observation, an evidence relationship, a human assessment, and a report are distinct records. Supporting and contradictory evidence can coexist. A provider error is an eligibility exclusion, not a negative answer. See [Evaluator methodology](../evaluator/EVALUATOR_METHODOLOGY.md), [Implemented metrics v4](../evaluator/IMPLEMENTED_METRICS_V4.md), and [Local schema](LOCAL_SCHEMA.md).
 
 ## 6. Evaluator core
 
@@ -110,10 +119,10 @@ The key separation is that a provider observation, an evidence relationship, a h
 - controlled vocabularies for relations, proposition statuses, claim states, observation statuses, assessment dimensions, attribution roles, and query intents;
 - input validators used at every HTTP boundary;
 - claim and run transitions;
-- `deriveEvidenceStatus`, rule version `evidence-aggregation-v1`, which is a transparent precedence rule over human-recorded relationships;
+- `deriveEvidenceStatus`, rule version `evidence-aggregation-v2`, which is a transparent precedence rule over human-recorded relationships;
 - `resolvePropositionConclusion`, which keeps a human assessment and the rule result separately visible;
 - `computeRunMetrics`, observation-level rates under the current metric version, with explicit numerators, denominators, exclusions, null unknowns, and no composite score;
-- `computeClaimLevelMetrics`, metric version `metrics-v4`, which adds the statement-level block keyed `answer_*`. Its denominators come from `claimEligibility`, not from whatever label happens to be stored: relevance decides whether a statement asserts anything, so a refusal, abstention, ambiguity, unrelated remark, reviewer description of an omission, or voided record is excluded with a named reason instead of being scored. Decomposition counts and assessment counts are reported separately, so reviewer effort cannot be read as AI performance. `metrics-v1` to `v3` remain recognised versions whose stored snapshots render exactly as recorded and are never recomputed;
+- `computeClaimLevelMetrics`, metric version `metrics-v5`, which adds the statement-level block keyed `answer_*`. Its denominators come from `claimEligibility`, not from whatever label happens to be stored: relevance decides whether a statement asserts anything, so a refusal, abstention, ambiguity, unrelated remark, reviewer description of an omission, or voided record is excluded with a named reason instead of being scored. Decomposition counts and assessment counts are reported separately, so reviewer effort cannot be read as AI performance. `metrics-v1` to `v3` remain recognised versions whose stored snapshots render exactly as recorded and are never recomputed;
 - `comparabilityReasons`, rule version `comparison-rule-v2`, the only place that decides whether two runs may be compared, read by both the report and the retest workspace so the two cannot disagree about what counts as a trend.
 
 No keyword matching, language model, provider call, or heuristic is presented as AI evaluation. Human reviewers classify evidence relationships; the rule only summarizes those recorded classifications.
@@ -190,11 +199,11 @@ There is no authentication. Anyone with access to the local operating-system acc
 ## 13. What is intentionally absent
 
 - Provider SDKs, API keys, LLM calls, search APIs, and provider capability claims.
-- Remote URL fetching, crawling, robots.txt retrieval, sitemap retrieval, and live link checking.
+- Remote URL fetching, crawling, retrieval of robots.txt or sitemaps, and live link checking. Supplied robots.txt and sitemap text is checked since v0.9.
 - Achievement-page publication, remote structured-data publication, CMS adapters, and public routes; local achievement records and approved downloads exist.
 - Accounts, multi-tenancy, roles, OAuth, billing, analytics, and background workers.
 - Scheduled retesting, alerting, and benchmark calibration.
-- A dedicated review-event table; review history is represented by append-only assessments, revision rows and audit events. Achievement records, revisions, links and approvals are implemented.
+- Authenticated reviewers. Disputes have review events since v0.9, recorded by the one operator.
 
 These exclusions are product and safety decisions, not hidden missing pieces. Reports and the UI state the applicable unavailable states.
 

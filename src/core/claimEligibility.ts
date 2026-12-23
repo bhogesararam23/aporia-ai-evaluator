@@ -268,6 +268,7 @@ export function permittedCitationSupportLabels(
         'PARTIALLY_SUPPORTS',
         'SUPPORTS_WITH_CONDITIONS',
         'DOES_NOT_SUPPORT',
+        'SOURCE_NOT_FOUND',
         ...NON_ASSERTING_SUPPORT,
       ]
     : NON_ASSERTING_SUPPORT;
@@ -506,7 +507,8 @@ export function citationSupportEligibility(input: {
     input.support !== 'SUPPORTS' &&
     input.support !== 'PARTIALLY_SUPPORTS' &&
     input.support !== 'SUPPORTS_WITH_CONDITIONS' &&
-    input.support !== 'DOES_NOT_SUPPORT'
+    input.support !== 'DOES_NOT_SUPPORT' &&
+    input.support !== 'SOURCE_NOT_FOUND'
   ) {
     return {
       eligible: false,

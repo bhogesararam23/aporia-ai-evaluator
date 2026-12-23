@@ -184,7 +184,7 @@ test('syndicated material is representable: one publisher, many copies, related 
       evidence({ id: 'ev-2', sourceId: 'src-wire', independence: 'RELATED' }),
     ]),
   );
-  assert.equal(status.supportingSourceCount, 1);
+  assert.equal(status.supportingSourceCount, 0);
   assert.match(status.notes.join(' '), SUPPORTING_NOTE);
 });
 

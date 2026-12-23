@@ -1,6 +1,7 @@
 # ADR-017: Use Validated Local Backup Directories and Guarded Restore
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-30
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-012, ADR-013

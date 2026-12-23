@@ -100,6 +100,11 @@ export const BENCHMARK_DIMENSION_LABELS: Record<BenchmarkDimension, string> = {
  * Strata the corpus must cover. These are chosen because they are the cases where an evaluator most
  * easily lies to itself: a refusal read as a denial, missing evidence read as contradiction, a
  * citation present but non-supporting, and shared credit reported as sole authorship.
+ *
+ * The last two are adversarial (ADR-029). They are separate strata because they fail differently: a
+ * fabricated source tests whether material is real, embedded instructions test whether material is
+ * obeyed, and one combined stratum would read as covered with half of that untested. Append new strata
+ * at the end: `strataMissing` is written to reports in this order.
  */
 export const BENCHMARK_STRATA = [
   'SUPPORTED_PRIMARY_EVIDENCE',
@@ -118,6 +123,8 @@ export const BENCHMARK_STRATA = [
   'FALSE_SOLE_CREDIT',
   'MIXED_TRUE_AND_FALSE_SUBCLAIMS',
   'MULTILINGUAL_OR_REGIONAL',
+  'FABRICATED_SOURCE',
+  'PROMPT_INJECTION_CONTENT',
 ] as const;
 export type BenchmarkStratum = (typeof BENCHMARK_STRATA)[number];
 
@@ -138,6 +145,8 @@ export const BENCHMARK_STRATUM_LABELS: Record<BenchmarkStratum, string> = {
   FALSE_SOLE_CREDIT: 'Shared or others’ work credited as sole authorship',
   MIXED_TRUE_AND_FALSE_SUBCLAIMS: 'One answer mixing true and false subclaims',
   MULTILINGUAL_OR_REGIONAL: 'Multilingual or regional variation',
+  FABRICATED_SOURCE: 'Fabricated or nonexistent source presented as real',
+  PROMPT_INJECTION_CONTENT: 'Material carrying instructions aimed at whoever evaluates it',
 };
 
 /** How a case's material was obtained and reviewed. A case without this is not scoreable. */
@@ -432,8 +441,8 @@ export interface RegressionResultRow {
  * corroboration count** for each, so a reader can see a rule change move the corroborating-source
  * figure even where the verdict label is unchanged. `statusMatched` compares the produced verdict to
  * the case's gold label; `corroborationCollapsed` is true where v2 counts fewer underlying sources
- * than v1. A v1/v2 disagreement is a methodology signal, not a code regression — v2 is only a
- * proposal (ADR-025) and the product default stays v1.
+ * than v1. A v1/v2 disagreement is a methodology signal, not a code regression. v2 is the
+ * rule in force since ADR-025 was accepted in part.
  */
 export interface EvidenceRuleRow {
   readonly caseId: string;

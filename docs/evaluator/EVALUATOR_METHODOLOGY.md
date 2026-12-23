@@ -7,11 +7,11 @@
 ## 0. What local core v0.4 implements of this specification
 
 Implemented: claim intake with immutable revisions, atomic proposition decomposition, human-recorded
-evidence relationships with a transparent precedence rule (`evidence-aggregation-v1`), separately stored
+evidence relationships with a transparent precedence rule (`evidence-aggregation-v2`), separately stored
 human proposition assessments with visible rule/human disagreement, approved and frozen query sets,
 manual observation capture with declared conditions, citation metadata including unavailable states,
 answer-statement decomposition whose quote is re-verified against the stored raw answer, statement-level
-fidelity, attribution and citation-support assessments, `metrics-v4` with the eligibility contract below,
+fidelity, attribution and citation-support assessments, `metrics-v5` with the eligibility contract below,
 immutable report snapshots that keep rendering the metric version they were written with, tracked
 remediation findings whose measured status is bound to the stored comparison that produced it, an offline
 benchmark harness that scores a supplied corpus, and the `claimEligibility` rule that keeps a refusal, an

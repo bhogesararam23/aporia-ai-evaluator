@@ -1,3 +1,9 @@
+import { isUnresolvedDispute } from '../../core/disputes.ts';
+import { listDisputes } from '../../persistence/repositories/disputes.ts';
+import { parseReviewInterval, REVIEW_INTERVALS, sourceStanding } from '../../core/sourceReview.ts';
+import { latestSourceChecks } from '../../persistence/repositories/sourceChecks.ts';
+import { sourceCheckBadge } from '../views/sourceReview.ts';
+import { newDisputePath } from '../views/disputes.ts';
 import { validateSourceInput } from '../../core/inputs.ts';
 import {
   SOURCE_ACCESS_ROUTES,
@@ -23,6 +29,7 @@ import {
   formatDateTime,
   pageHeader,
   selectField,
+  statusBadge,
   submitButton,
   textField,
   textareaField,
@@ -141,7 +148,31 @@ export const sourceRoutes: RouteDefinition[] = [
     handler: (context) => {
       const projectId = context.params['projectId'] ?? '';
       const detail = getProjectOrThrow(context.deps.db, projectId);
-      const sources = listSources(context.deps.db, projectId);
+      const allSources = listSources(context.deps.db, projectId);
+      const checks = latestSourceChecks(context.deps.db, projectId);
+      const intervalDays = parseReviewInterval(context.url.searchParams.get('days'));
+      const standings = new Map(
+        allSources.map((source) => [
+          source.id,
+          sourceStanding({
+            retrievedAt: source.retrievedAt,
+            latestCheck: checks.get(source.id) ?? null,
+            now: context.now,
+            intervalDays,
+          }),
+        ]),
+      );
+      const toReview = allSources.filter((source) => {
+        const standing = standings.get(source.id);
+        return standing?.due === true || standing?.needsAttention === true;
+      });
+      const dueOnly = context.url.searchParams.get('review') === 'due';
+      const sources = dueOnly ? toReview : allSources;
+      const disputed = new Set(
+        listDisputes(context.deps.db, projectId)
+          .filter((entry) => entry.subjectType === 'SOURCE' && isUnresolvedDispute(entry.status))
+          .map((entry) => entry.subjectId),
+      );
       const body = html`
         ${pageHeader(
           'Sources',
@@ -151,7 +182,7 @@ export const sourceRoutes: RouteDefinition[] = [
           >`,
         )}
         ${
-          sources.length === 0
+          allSources.length === 0
             ? emptyState(
                 'No sources recorded',
                 'Add the primary artifact, official record, independent report, or other material you actually inspected.',
@@ -160,7 +191,37 @@ export const sourceRoutes: RouteDefinition[] = [
                 >`,
               )
             : html`
-                <div class="table-wrap">
+                <form class="filter-form" method="get" action="/projects/${projectId}/sources">
+                  ${selectField({
+                    name: 'review',
+                    label: 'Show',
+                    value: dueOnly ? 'due' : 'all',
+                    options: [
+                      { value: 'all', label: 'All sources' },
+                      { value: 'due', label: 'Due another look' },
+                    ],
+                  })}
+                  ${selectField({
+                    name: 'days',
+                    label: 'Due after',
+                    value: String(intervalDays),
+                    options: REVIEW_INTERVALS.map((days) => ({
+                      value: String(days),
+                      label: `${String(days)} days`,
+                    })),
+                  })}
+                  ${submitButton('Show', 'secondary')}
+                </form>
+                <p>
+                  ${toReview.length} of ${allSources.length} not looked at for ${intervalDays} days,
+                  or changed when last checked.
+                </p>
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Sources in ${detail.project.name}"
+                >
                   <table>
                     <caption>
                       Sources in ${detail.project.name}
@@ -170,7 +231,7 @@ export const sourceRoutes: RouteDefinition[] = [
                         <th scope="col">Title</th>
                         <th scope="col">Type (recorded)</th>
                         <th scope="col">Independence (recorded)</th>
-                        <th scope="col">Retrieved</th>
+                        <th scope="col">Last looked at</th>
                         <th scope="col">Link</th>
                       </tr>
                     </thead>
@@ -179,7 +240,9 @@ export const sourceRoutes: RouteDefinition[] = [
                         (source) => html`
                           <tr>
                             <td>
-                              <strong>${source.title}</strong>
+                              <a href="/projects/${projectId}/sources/${source.id}"
+                                ><strong>${source.title}</strong></a
+                              >
                               ${
                                 source.publisher === null && source.author === null
                                   ? ''
@@ -188,10 +251,32 @@ export const sourceRoutes: RouteDefinition[] = [
                                     </div>`
                               }
                               ${source.notes === null ? '' : html`<div class="small muted">${source.notes}</div>`}
+                              <div class="small">
+                                ${
+                                  disputed.has(source.id)
+                                    ? html`${statusBadge('Disputed', 'warn')}
+                                        <a href="/projects/${projectId}/disputes">See disputes</a>`
+                                    : html`<a
+                                        href="${newDisputePath(projectId, 'SOURCE', source.id)}"
+                                        >Dispute<span class="visually-hidden">
+                                          the source ${source.title}</span
+                                        ></a
+                                      >`
+                                }
+                              </div>
                             </td>
                             <td>${SOURCE_TYPE_LABELS[source.sourceType]}</td>
                             <td>${SOURCE_INDEPENDENCE_LABELS[source.independence]}</td>
-                            <td>${formatDateTime(source.retrievedAt)}</td>
+                            <td>
+                              ${formatDateTime(standings.get(source.id)?.lastSeenAt ?? source.retrievedAt)}
+                              ${
+                                checks.has(source.id)
+                                  ? html`<div>
+                                      ${sourceCheckBadge(checks.get(source.id)?.outcome ?? 'INCONCLUSIVE')}
+                                    </div>`
+                                  : ''
+                              }
+                            </td>
                             <td>${externalUrl(source.canonicalUri)}</td>
                           </tr>
                         `,
@@ -200,7 +285,7 @@ export const sourceRoutes: RouteDefinition[] = [
                   </table>
                 </div>
                 <p class="small muted">
-                  Retrieval time records when you inspected the source. Aporia did not fetch it.
+                  The time is when somebody recorded looking at the source. Aporia did not fetch it.
                   Independence and source type are reviewer records, not verified properties; a
                   source recorded as independent has not been checked by Aporia.
                 </p>
@@ -223,6 +308,13 @@ export const sourceRoutes: RouteDefinition[] = [
     handler: (context) => {
       const projectId = context.params['projectId'] ?? '';
       getProjectOrThrow(context.deps.db, projectId);
+      // A cited page can hand its address over, so the operator checks it instead of retyping it.
+      const values = new Map(
+        ['title', 'canonicalUri'].flatMap((name) => {
+          const value = context.url.searchParams.get(name);
+          return value === null ? [] : [[name, value.slice(0, 2048)] as const];
+        }),
+      );
       const body = html`
         ${pageHeader(
           'Add source',
@@ -231,8 +323,7 @@ export const sourceRoutes: RouteDefinition[] = [
         )}
         <div class="form-narrow">
           <form method="post" action="/projects/${projectId}/sources" novalidate>
-            ${csrfField(context.csrfToken)}
-            ${sourceFields({ context, values: context.fields, issues: [] })}
+            ${csrfField(context.csrfToken)} ${sourceFields({ context, values, issues: [] })}
             <div class="form-actions">
               ${submitButton('Record source')}
               <a class="button button-secondary" href="/projects/${projectId}/sources">Cancel</a>

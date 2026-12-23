@@ -246,3 +246,10 @@ The last commits on this branch are documentation about the milestone, so the he
 the code it describes stays the same; every such head above was still run through the full three-OS matrix and was
 green. The commit that carries this appendix is the only one whose own CI run cannot be listed here, and it changes
 no code and no test — recorded as a fact rather than glossed over.
+
+## Post-merge addendum (2026-12-23) — appended, not a rewrite
+
+PR #11 was merged to `main` as `aa7381932012c8c0ab4ae1dc264ce97f8c1eb617` on 2026-11-05, so the statements above that
+it is open or not merged are superseded. The merged PR contains 42 commits, and CI on the merge commit (run
+`42050305119`) passed all six jobs. ADR-028 remains **Proposed**; the merge was not an owner acceptance. A re-run on
+Linux executed the symlink test this report recorded as skipped, and it passed.

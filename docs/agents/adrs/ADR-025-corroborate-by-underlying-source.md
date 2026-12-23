@@ -1,12 +1,9 @@
 # ADR-025: Count Corroboration by Underlying Source, Not by Evidence Record (`evidence-aggregation-v2`)
 
-- Status: Proposed — **rule implemented and tested, not the application default**. `evidence-aggregation-v2`
-  now exists in `src/core/evidence.ts` behind the versioned `deriveEvidenceStatus(relationships, ruleVersion)`
-  entry point and is covered by `tests/unit/evidence-aggregation-v2.test.ts`. `EVIDENCE_RULE_VERSION` still
-  resolves to `evidence-aggregation-v1`, so no live report, claim view, achievement or stored snapshot
-  changes until the owner accepts this ADR and flips the default. Acceptance remains the owner's decision.
+- Status: Accepted in part, 2026-12-23, by the agent under the owner's delegation. See "What was accepted" at the end and
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-02
-- Decision owners: Project owner (rule implemented on delegated authority; acceptance and the default change pending owner review)
+- Decision owners: Project owner (rule implemented on delegated authority; acceptance and the default change delegated on 2026-12-23)
 - Related: ADR-009, ADR-015, ADR-019, ADR-022, ADR-023
 
 ## Context
@@ -110,3 +107,13 @@ This ADR is still **Proposed**: the default rule is unchanged and no existing ve
 with the limitation stated in `docs/KNOWN_LIMITATIONS.md`. Accepting this ADR is a single, atomic change to
 `EVIDENCE_RULE_VERSION`, which every call site reads through that one constant. No benchmark dataset,
 provider integration, remote fetch, publication path or authentication is introduced by any option here.
+
+## What was accepted (2026-12-23)
+
+- **Accepted:** the decision section. `evidence-aggregation-v2` is now the default for new reports.
+- **Not accepted:** the first consequence above, and the matching sentence in the context. No verdict label moves. Over
+  378,505 generated combinations of up to three relationships, the two versions never gave a different label.
+- **Changed:** the rule's wording no longer calls sources of unknown origin independent. Support that comes only from
+  related sources says so, instead of "across 0 distinct sources".
+
+The text above describes the state before this date and is kept as it was written.

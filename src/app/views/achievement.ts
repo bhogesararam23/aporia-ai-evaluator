@@ -395,7 +395,12 @@ export function achievementPreview(options: AchievementPreviewOptions): Html {
       </section>
       <section class="card">
         <h2>Contributors and roles</h2>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="Roles and contributions in revision ${revision.revisionNumber}"
+        >
           <table>
             <caption>
               Roles and contributions in revision ${revision.revisionNumber}
@@ -553,7 +558,12 @@ export function achievementPreview(options: AchievementPreviewOptions): Html {
       </section>
       <section class="card">
         <h2>Revision history</h2>
-        <div class="table-wrap">
+        <div
+          class="table-wrap"
+          tabindex="0"
+          role="region"
+          aria-label="All revisions of ${revision.title}"
+        >
           <table>
             <caption>
               All revisions of ${revision.title}

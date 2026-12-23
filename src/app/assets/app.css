@@ -6,7 +6,7 @@
   --text: #1d1d1b;
   --muted: #5c5c55;
   --border: #c9c7bd;
-  --border-strong: #9b998e;
+  --border-strong: #85837a;
   --accent: #1f5a4c;
   --accent-contrast: #ffffff;
   --accent-soft: #dcebe5;
@@ -64,6 +64,8 @@ body {
   font-size: 1rem;
   line-height: 1.55;
   text-rendering: optimizeLegibility;
+  /* A long web address must not make the whole page scroll sideways. */
+  overflow-wrap: break-word;
 }
 
 a {
@@ -80,7 +82,8 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+[tabindex]:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -124,7 +127,9 @@ pre {
 }
 
 pre {
-  overflow-x: auto;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: 0.85rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -315,6 +320,14 @@ button:hover {
 .stack {
   display: grid;
   gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stack > *,
+.grid > *,
+fieldset {
+  /* Grid items and fieldsets refuse to become narrower than their widest table unless told to. */
+  min-width: 0;
 }
 
 .grid {
@@ -511,8 +524,15 @@ button:hover {
   font-weight: 500 !important;
 }
 
+.checkbox-label > * {
+  min-width: 0;
+}
+
 .checkbox-label input {
-  margin-top: 0.25rem;
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.2rem;
 }
 
 fieldset {
@@ -533,6 +553,30 @@ legend {
   gap: 0.5rem;
   align-items: center;
   margin-top: 1rem;
+}
+
+.filter-form,
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+
+.filter-form .field {
+  margin: 0;
+}
+
+mark {
+  background: var(--warn-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.search-results > li {
+  margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
 }
 
 .form-narrow {
@@ -658,9 +702,27 @@ th.numeric {
 }
 
 .raw-answer {
+  max-height: 28rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.preserve-lines {
+  white-space: pre-wrap;
+}
+
+.source-lines {
+  padding-left: 3.5rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  max-height: 28rem;
 }
 
 details {
@@ -672,6 +734,7 @@ details {
 }
 
 summary {
+  min-height: 1.5rem;
   cursor: pointer;
   font-weight: 650;
 }

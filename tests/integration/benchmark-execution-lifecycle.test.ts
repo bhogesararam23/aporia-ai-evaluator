@@ -493,7 +493,7 @@ test('tampering each recorded field of a receipt produces a named refusal', asyn
         'evidenceRuleVersion',
         {
           ...original,
-          versions: { ...original.versions, evidenceRuleVersion: 'evidence-aggregation-v2' },
+          versions: { ...original.versions, evidenceRuleVersion: 'evidence-aggregation-v1' },
         },
       ],
       [

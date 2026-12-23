@@ -18,6 +18,8 @@
  *   merge      --corpus <dir> --submissions <dir> --out <dir>  safely import submissions; refuse stale/duplicate/mismatched/undeclared
  *   review     --corpus <dir>                      per-subject agreement / disagreement report (never resolves)
  *   audit      --corpus <dir>                      corpus readiness + provenance (never claims accuracy)
+ *   agreement  --corpus <dir>                      Krippendorff's alpha per axis, from reviewers' own labels only
+ *   plan       --corpus <dir> --per-stratum <n>    what is still to collect for a target you choose
  *   adjudicate --corpus <dir> --issue --out <dir>  write blank adjudication forms bound to each disagreement
  *   adjudicate --corpus <dir> --adjudications <dir> --out <dir>  apply a human adjudication, only where its binding still matches
  *
@@ -34,7 +36,7 @@ import {
   readJsonArtifact,
 } from './corpus-io.ts';
 import { BENCHMARK_LIMITS } from '../src/benchmark/validate.ts';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import {
   caseProvenanceSummary,
   normaliseCase,
@@ -71,6 +73,9 @@ import {
   publishDirectory,
   publishFile,
 } from './artifact-io.ts';
+import { OutputLockedError, withOutputLock } from './output-lock.ts';
+import { reviewerAgreement } from '../src/benchmark/agreement.ts';
+import { planCollection } from '../src/benchmark/collection.ts';
 import { contentHash } from '../src/benchmark/hashing.ts';
 import { BENCHMARK_BATCH_JOURNAL_VERSION } from '../src/benchmark/types.ts';
 import { BENCHMARK_STRATA, type BenchmarkCase } from '../src/benchmark/types.ts';
@@ -92,6 +97,7 @@ interface Options {
   allowPartial: boolean;
   recover: boolean;
   overwrite: boolean;
+  perStratum: string | null;
 }
 
 function parseArguments(argv: readonly string[]): Options {
@@ -108,6 +114,7 @@ function parseArguments(argv: readonly string[]): Options {
     allowPartial: false,
     recover: false,
     overwrite: false,
+    perStratum: null,
   };
   for (let index = 1; index < argv.length; index += 1) {
     const argument = argv[index];
@@ -121,6 +128,8 @@ function parseArguments(argv: readonly string[]): Options {
       options.submissions = argv[(index += 1)] ?? null;
     } else if (argument === '--adjudications') {
       options.adjudications = argv[(index += 1)] ?? null;
+    } else if (argument === '--per-stratum') {
+      options.perStratum = argv[(index += 1)] ?? '';
     } else if (argument === '--issue') {
       options.issue = true;
     } else if (argument === '--dry-run') {
@@ -522,6 +531,30 @@ function publishBatch(
   malformed: readonly string[],
   options: Options,
 ): void {
+  if (options.dryRun) {
+    publishLockedBatch(kind, plan, target, malformed, options);
+    return;
+  }
+  try {
+    mkdirSync(dirname(resolve(target)), { recursive: true });
+    withOutputLock(target, () => {
+      publishLockedBatch(kind, plan, target, malformed, options);
+    });
+  } catch (error) {
+    if (error instanceof OutputLockedError) {
+      fail(`${error.message} Nothing was written.`);
+    }
+    throw error;
+  }
+}
+
+function publishLockedBatch(
+  kind: 'merge' | 'adjudication',
+  plan: BatchPlan,
+  target: string,
+  malformed: readonly string[],
+  options: Options,
+): void {
   const staging = `${target}.staging`;
   const journalPath = join(staging, 'journal.json');
 
@@ -602,6 +635,12 @@ function publishBatch(
     return;
   }
 
+  if (existsSync(journalPath)) {
+    // Writing a new journal over it would destroy the only record of what the interrupted batch had published.
+    fail(
+      `an earlier batch to ${target} was interrupted, and its journal is still at ${journalPath}. Run the same command with --recover to finish or discard it, or remove ${staging} to abandon it. Nothing was written.`,
+    );
+  }
   const staged = stagedOrRefuse(plan.cases);
   mkdirSync(staging, { recursive: true });
   const journal = createJournal(plan, staged);
@@ -970,6 +1009,96 @@ function adjudicate(options: Options): void {
   publishBatch('adjudication', plan, resolve(options.out), malformed, options);
 }
 
+/** Print a report as text and, when asked, publish the same figures as JSON. */
+function publishReport(options: Options, report: object): void {
+  if (options.out === null) {
+    return;
+  }
+  const target = resolve(options.out);
+  try {
+    publishFile(target, `${JSON.stringify(report, null, 2)}\n`, { overwrite: options.overwrite });
+    console.error(`benchmark:case: written to ${target}`);
+  } catch (error) {
+    if (error instanceof ArtifactWriteError) {
+      fail(error.message);
+    }
+    throw error;
+  }
+}
+
+/** Only the valid cases, saying how many entries were left out: a figure over a silent subset would mislead. */
+function validCases(options: Options): readonly BenchmarkCase[] {
+  const result = validateBenchmarkCorpus(readCorpus(requireCorpus(options)));
+  if (result.issues.length > 0) {
+    console.error(
+      `benchmark:case: ${String(result.issues.length)} problem(s) found; invalid cases are left out. Run validate to see them.`,
+    );
+    process.exitCode = 1;
+  }
+  return result.cases as unknown as readonly BenchmarkCase[];
+}
+
+const percent = (value: number): string => `${(value * 100).toFixed(0)}%`;
+
+function agreement(options: Options): void {
+  const report = reviewerAgreement(validCases(options));
+  console.log(
+    `Reviewer agreement over ${String(report.caseCount)} case(s), ${String(report.reviewers.length)} reviewer name(s)`,
+  );
+  for (const row of report.dimensions) {
+    const alpha =
+      row.alpha === null
+        ? row.alphaWithheld === 'ONLY_ONE_LABEL_USED'
+          ? 'alpha not available: only one label was used'
+          : 'alpha not available: no item has two reviewers'
+        : `alpha ${row.alpha.toFixed(2)}`;
+    const pairs = row.pairAgreement === null ? '' : `, same label ${percent(row.pairAgreement)}`;
+    console.log(`  ${row.dimension}: ${String(row.items)} item(s)${pairs}, ${alpha}`);
+    console.log(
+      `    left out of ${String(row.subjects)}: ${String(row.unlabelled)} unlabelled, ${String(row.oneReviewer)} with one reviewer, ${String(row.selfContradicting)} where a reviewer gave two labels`,
+    );
+    for (const confusion of row.confusions.slice(0, 5)) {
+      console.log(
+        `    ${String(confusion.count)}x one said ${confusion.left}, another ${confusion.right}`,
+      );
+    }
+  }
+  for (const note of report.notes) {
+    console.log(`  ${note}`);
+  }
+  publishReport(options, report);
+}
+
+function plan(options: Options): void {
+  if (options.perStratum === null || !/^[1-9]\d{0,4}$/.test(options.perStratum)) {
+    fail('plan needs --per-stratum <n>: how many cases you want of each kind.');
+  }
+  const result = planCollection(validCases(options), Number(options.perStratum));
+  const { totals, precision } = result;
+  console.log(
+    `Target: ${String(result.targetPerStratum)} case(s) of each kind. Ready ${String(totals.ready)}, unfinished ${String(totals.inProgress)}, still to collect ${String(totals.toCollect)}.`,
+  );
+  for (const row of result.strata) {
+    console.log(
+      `  ${row.stratum}: ready ${String(row.ready)}, unfinished ${String(row.inProgress)}, to collect ${String(row.toCollect)}`,
+    );
+  }
+  if (result.work.length > 0) {
+    console.log(
+      `Unfinished cases need ${String(totals.reviewsNeeded)} more label(s) and ${String(totals.decisionsNeeded)} decision(s):`,
+    );
+    for (const entry of result.work) {
+      console.log(
+        `  ${entry.caseId}: ${String(entry.reviewsNeeded)} label(s), ${String(entry.decisionsNeeded)} decision(s)${entry.authorisationNeeded ? ', permission to store' : ''}`,
+      );
+    }
+  }
+  console.log(
+    `What ${String(result.targetPerStratum)} case(s) can show: even if every one came out right, the true share could be as low as ${percent(precision.allCorrectLow)}. If half did, it could be ${percent(precision.halfCorrect.low)} to ${percent(precision.halfCorrect.high)}.`,
+  );
+  publishReport(options, result);
+}
+
 function main(): void {
   const options = parseArguments(process.argv.slice(2));
   switch (options.command) {
@@ -997,6 +1126,12 @@ function main(): void {
     case 'audit':
       audit(options);
       break;
+    case 'agreement':
+      agreement(options);
+      break;
+    case 'plan':
+      plan(options);
+      break;
     case 'roster':
       roster(options);
       break;
@@ -1013,6 +1148,8 @@ function main(): void {
           '  packet     --corpus <dir> --out <dir>\n' +
           '  review     --corpus <dir>\n' +
           '  audit      --corpus <dir>\n' +
+          '  agreement  --corpus <dir> [--out <file>]          how far reviewers agree beyond chance\n' +
+          '  plan       --corpus <dir> --per-stratum <n> [--out <file>]  cases and reviews still to collect\n' +
           '  roster     --corpus <dir>                        declared-vs-used reviewers, read only\n' +
           '  adjudicate --corpus <dir> --issue --out <dir>        write the blank bound forms for a human\n' +
           '  adjudicate --corpus <dir> --adjudications <dir> --out <dir>  apply decisions that still bind\n' +

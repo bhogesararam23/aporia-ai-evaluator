@@ -395,6 +395,17 @@ export function verifyRunRecord(
     }
   }
 
+  checked.push('strataMissing');
+  // Which strata are required is a property of the build, and no version string records it. Without this line a
+  // receipt written before a stratum was added fails only as an unexplained REPORT-CONTENT hash difference.
+  const missingNow = replay.report.corpus.strataMissing.map((entry) => entry.stratum);
+  const recordedMissing = record.warnings?.strataMissing ?? [];
+  if (recordedMissing.join(',') !== missingNow.join(',')) {
+    mismatches.push(
+      `STRATA-DRIFT strataMissing is ${missingNow.join('+') || 'none'} on replay and ${recordedMissing.join('+') || 'none'} in the receipt. If the corpus itself has not drifted, the receipt was edited or was written by a build that required a different set of strata; re-run that build to reproduce it.`,
+    );
+  }
+
   checked.push('caseCount');
   if (record.caseCount !== replay.binding.caseCount) {
     mismatches.push(

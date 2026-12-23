@@ -270,15 +270,12 @@ export function deriveEvidenceStatus(
         `Corroboration is counted by underlying source: ${plural(
           allSupportingSources.size,
           'distinct source',
-        )} a previous rule would count becomes ${plural(
-          independentSupportingSources.size,
-          'independent source',
-        )} once related or syndicated records and copies that share one underlying source (the same canonical URI) are collapsed.`,
+        )} recorded, ${independentSupportingSources.size} counted. A source marked as related is not counted, and records with the same address count once.`,
       );
     }
     if (isV2 && independentSupportingSources.size === 0 && allSupportingSources.size > 0) {
       notes.push(
-        'No independent corroboration is recorded: every supporting source was related, syndicated, or a copy of one underlying source, so the support rests on material the reviewer does not treat as independent.',
+        'No independent corroboration is recorded: every supporting source is marked as related to another.',
       );
     }
   }
@@ -292,10 +289,12 @@ export function deriveEvidenceStatus(
   const rationaleParts: string[] = [];
   if (supports > 0) {
     rationaleParts.push(
-      `${plural(supports, 'supporting relationship')} across ${plural(
-        supportingSourceCount,
-        'distinct source',
-      )}`,
+      supportingSourceCount === 0
+        ? `${plural(supports, 'supporting relationship')}, only from sources marked as related`
+        : `${plural(supports, 'supporting relationship')} across ${plural(
+            supportingSourceCount,
+            'distinct source',
+          )}`,
     );
   }
   if (contradicts > 0) {

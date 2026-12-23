@@ -1,4 +1,9 @@
-import { CLAIM_RELEVANCES } from '../core/answerClaims.ts';
+import {
+  CLAIM_ATTRIBUTION_LABELS,
+  CLAIM_CITATION_SUPPORT_LABELS,
+  CLAIM_FIDELITY_LABELS,
+  CLAIM_RELEVANCES,
+} from '../core/answerClaims.ts';
 import {
   EVIDENCE_RELATIONS,
   PROPOSITION_STATUSES,
@@ -65,15 +70,10 @@ export const BENCHMARK_LIMITS = {
  */
 const DIMENSION_LABELS: Record<BenchmarkDimension, readonly string[]> = {
   EVIDENCE_SUPPORT: PROPOSITION_STATUSES,
-  ANSWER_FIDELITY: [
-    'ACCURATE',
-    'PARTIALLY_ACCURATE',
-    'CONTRADICTED',
-    'UNSUPPORTED',
-    'NOT_ASSESSABLE',
-  ],
-  CITATION_SUPPORT: ['SUPPORTED', 'PARTIALLY_SUPPORTED', 'NOT_SUPPORTED', 'NOT_ASSESSABLE'],
-  ATTRIBUTION: ['CORRECT', 'PARTIALLY_CORRECT', 'INCORRECT', 'NOT_ADDRESSED', 'NOT_ASSESSABLE'],
+  // The labels the application and the annotation rubric use for the same three judgements (ADR-038).
+  ANSWER_FIDELITY: CLAIM_FIDELITY_LABELS,
+  CITATION_SUPPORT: CLAIM_CITATION_SUPPORT_LABELS,
+  ATTRIBUTION: CLAIM_ATTRIBUTION_LABELS,
 };
 
 /**
@@ -83,6 +83,21 @@ const DIMENSION_LABELS: Record<BenchmarkDimension, readonly string[]> = {
  */
 export function benchmarkDimensionLabels(dimension: BenchmarkDimension): readonly string[] {
   return DIMENSION_LABELS[dimension] ?? [];
+}
+
+/** Say why a label is refused and which ones are not, so that a reviewer can correct it without reading code. */
+export function refusedLabelReason(dimension: BenchmarkDimension, label: string): string {
+  const wholeAnswerLabels: Readonly<Record<string, string>> = {
+    SUPPORTED: 'SUPPORTS',
+    PARTIALLY_SUPPORTED: 'PARTIALLY_SUPPORTS',
+    NOT_SUPPORTED: 'DOES_NOT_SUPPORT',
+  };
+  const meant = dimension === 'CITATION_SUPPORT' ? wholeAnswerLabels[label] : undefined;
+  return (
+    `"${label}" is not a ${dimension} label.` +
+    (meant === undefined ? '' : ` For one statement and its citation, write ${meant}.`) +
+    ` This dimension uses: ${benchmarkDimensionLabels(dimension).join(', ')}.`
+  );
 }
 
 /**
@@ -559,10 +574,7 @@ function validateExpected(
 
     const label = entry['label'];
     if (typeof label !== 'string' || !DIMENSION_LABELS[asDimension].includes(label)) {
-      report.push(
-        `${where}.label`,
-        `"${String(label)}" is not a ${asDimension} label. This dimension uses: ${DIMENSION_LABELS[asDimension].join(', ')}.`,
-      );
+      report.push(`${where}.label`, refusedLabelReason(asDimension, String(label)));
     }
 
     const subject = entry['subjectId'];
@@ -623,10 +635,7 @@ function validateReviewerLabels(
     report.text(`${where}.subjectId`, entry['subjectId'], BENCHMARK_LIMITS.maxIdLength);
     const label = entry['label'];
     if (typeof label !== 'string' || !DIMENSION_LABELS[asDimension].includes(label)) {
-      report.push(
-        `${where}.label`,
-        `"${String(label)}" is not a ${asDimension} label. This dimension uses: ${DIMENSION_LABELS[asDimension].join(', ')}.`,
-      );
+      report.push(`${where}.label`, refusedLabelReason(asDimension, String(label)));
     }
     const subject = entry['subjectId'];
     if (typeof subject === 'string' && subject.length > 0) {

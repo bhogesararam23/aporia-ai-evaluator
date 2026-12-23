@@ -1,6 +1,7 @@
 # ADR-028: Bind Benchmark Execution to a Frozen Release, Record a Deterministic Run Receipt, and Harden Corpus and Artifact I/O
 
-- Status: Proposed — **implemented and tested, not owner-accepted**; additive local tooling only
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-05
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-027, ADR-026, ADR-020, ADR-022, ADR-025, ADR-017, ADR-013

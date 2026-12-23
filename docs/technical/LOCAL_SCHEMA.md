@@ -170,6 +170,22 @@ A measured finding status is a claim that a specific retest showed a specific mo
 
 `rule_version` records which comparability rule produced the verdict (`comparison-rule-v1` for rows written before v0.4, `comparison-rule-v2` for those after), because v0.4 added recorded `conditions` to the comparison and a historical row must keep meaning what it meant when it was written.
 
+## 3.2 v0.9 additions
+
+Every new table below belongs to a project, is deleted with it, and is in backups and the project export.
+
+- **`site_policy_audits`** (`012_site_policy_audits.sql`): the robots.txt and sitemap text supplied, and the result as computed
+  then. Rows cannot be edited; a later check is another row.
+- **`citation_source_links`** (`013_citation_source_links.sql`): which recorded source a citation is, on what basis and by
+  whom. One active link per citation. Withdrawing keeps the row with its reason.
+- **`disputes`, `dispute_events`** (`014_disputes.sql`): what was challenged, how the record read then, and an append-only
+  history. Triggers enforce the allowed order of steps and the reasons a decision needs.
+- **`source_checks`** (`015_source_checks.sql`): a later look at a source. Every outcome except "still the same" needs a
+  note, and "moved" needs an address. Rows cannot be edited.
+
+- **`answer_claim_citations`** is rebuilt by `016_citation_source_not_found.sql` with one more label. Every row, index and
+  trigger is kept. `SOURCE_NOT_FOUND` needs a rationale of at least 20 characters.
+
 ## 4. Cross-cutting invariants
 
 - Every persisted record has a stable identifier and timestamps.

@@ -54,6 +54,19 @@ export function accessibilityViolations(html: string): string[] {
       violations.push(`event handler attribute on <${element.tagName}>`);
     }
     if (element.tagName === 'script') violations.push('script element present');
+    // These boxes scroll. Not every browser lets the keyboard reach one unless it takes focus, and focus needs a name.
+    const classes = (attributes.get('class') ?? '').split(/\s+/);
+    if (classes.includes('table-wrap')) {
+      if (attributes.get('tabindex') !== '0' || attributes.get('role') !== 'region') {
+        violations.push('a scrolling table cannot be reached with the keyboard');
+      }
+      if ((attributes.get('aria-label') ?? '').trim() === '') {
+        violations.push('a scrolling table has no name');
+      }
+    }
+    if (classes.includes('raw-answer') && attributes.get('tabindex') !== '0') {
+      violations.push('a scrolling answer cannot be reached with the keyboard');
+    }
   }
   for (const control of all.filter((element) =>
     ['input', 'select', 'textarea'].includes(element.tagName),

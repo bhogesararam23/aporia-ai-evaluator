@@ -514,7 +514,7 @@ test('adjudicate issues a bound form and applies only a decision that still matc
         wrongOut.path,
       ]);
       assert.notEqual(wrong.code, 0);
-      assert.match(wrong.stderr, /not valid|not an unresolved disagreement/i);
+      assert.match(wrong.stderr, /is not a \w+ label|not an unresolved disagreement/i);
     } finally {
       wrongDir.remove();
       wrongOut.remove();

@@ -33,17 +33,19 @@ export const REPORT_SCHEMA_VERSION = 'report-snapshot-v1';
  * v4 adds the claim eligibility contract (ADR-023): every statement is now passed to the metrics
  * with its own void state and its citations' void state, and the block carries review-progress
  * counts under names that describe the work they measure.
+ * v5 adds disputes, crawler-policy checks and cited pages (ADR-030 to ADR-032). No figure changes.
  *
- * v1, v2 and v3 snapshots are still rendered from their stored JSON and are never recomputed. A v3
+ * v1 to v4 snapshots are still rendered from their stored JSON and are never recomputed. A v3
  * snapshot has no `voided` or `citationMappings` on its statements and no
  * `partiallyAssessedObservations`, which is why those fields are optional here rather than absent by
  * oversight: the shape describes what was stored, not only what this build writes.
  */
-export const REPORT_TEMPLATE_VERSION = 'report-template-v4';
+export const REPORT_TEMPLATE_VERSION = 'report-template-v5';
 export const KNOWN_REPORT_TEMPLATE_VERSIONS = [
   'report-template-v1',
   'report-template-v2',
   'report-template-v3',
+  'report-template-v4',
   REPORT_TEMPLATE_VERSION,
 ] as const;
 
@@ -389,6 +391,42 @@ export interface ReportFindingView extends ReportFindingInput {
   readonly reference: string;
 }
 
+/** A challenge to a record, as it stood when the report was generated (ADR-032). */
+export interface ReportDisputeInput {
+  readonly referenceNumber: number;
+  readonly subjectType: string;
+  readonly subjectId: string;
+  readonly subjectLabel: string;
+  readonly challengedStatement: string;
+  readonly status: string;
+  readonly unresolved: boolean;
+  readonly receivedAt: string;
+  /** The latest step's stated reason, or `null` when nobody has examined it yet. */
+  readonly latestRationale: string | null;
+  readonly latestAt: string;
+}
+
+/** A crawler-policy check of supplied robots.txt and sitemap text (ADR-030). */
+export interface ReportSitePolicyInput {
+  readonly id: string;
+  readonly label: string;
+  readonly siteUrl: string;
+  readonly auditedAt: string;
+  readonly methodologyVersion: string;
+  readonly hasRobots: boolean;
+  readonly hasSitemap: boolean;
+  readonly findings: readonly ReportWebsiteFindingInput[];
+  readonly unavailableChecks: readonly ReportUnavailableCheckInput[];
+}
+
+/** One cited address across finalized runs, and the recorded source it was linked to (ADR-031). */
+export interface ReportCitedPageInput {
+  readonly identity: string;
+  readonly citations: number;
+  readonly linkedCitations: number;
+  readonly sourceTitles: readonly string[];
+}
+
 export interface ReportBuildInput {
   readonly reportNumber: number;
   readonly title: string;
@@ -406,6 +444,9 @@ export interface ReportBuildInput {
    * "nothing is being tracked".
    */
   readonly findings?: readonly ReportFindingInput[];
+  readonly disputes?: readonly ReportDisputeInput[];
+  readonly sitePolicyAudits?: readonly ReportSitePolicyInput[];
+  readonly citedPages?: readonly ReportCitedPageInput[];
   readonly audit: ReportAuditInput;
 }
 
@@ -533,6 +574,17 @@ export interface ReportCoverage {
   readonly runConfigurationsWithoutMetrics: number;
 }
 
+/** What was withheld from a shared copy. Never present on a stored report (ADR-033). */
+export interface ReportRedaction {
+  readonly version: string;
+  readonly withheld: readonly {
+    readonly category: string;
+    readonly label: string;
+    readonly fields: number;
+  }[];
+  readonly termReplacements: number;
+}
+
 export interface ReportSnapshot {
   readonly schemaVersion: string;
   readonly templateVersion: string;
@@ -571,9 +623,15 @@ export interface ReportSnapshot {
    * an empty list means this project was tracking nothing at the time.
    */
   readonly findings?: readonly ReportFindingView[];
+  /** Added with `report-template-v5`; absent in older snapshots, which did not record them. */
+  readonly disputes?: readonly ReportDisputeInput[];
+  readonly sitePolicyAudits?: readonly ReportSitePolicyInput[];
+  readonly citedPages?: readonly ReportCitedPageInput[];
   readonly limitations: readonly string[];
   readonly unavailableChecks: readonly ReportUnavailableCheckInput[];
   readonly audit: ReportAuditInput;
+  /** Present only on a copy made for sharing. */
+  readonly redaction?: ReportRedaction;
 }
 
 export type { EvidenceRelationshipRecord };

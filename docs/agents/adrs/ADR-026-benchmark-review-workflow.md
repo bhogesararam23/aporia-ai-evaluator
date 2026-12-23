@@ -1,6 +1,7 @@
 # ADR-026: Run Benchmark Human Review as Reproducible Offline Artifacts (Packet, Submission, Merge, Review, Audit)
 
-- Status: Proposed — **workflow implemented and tested, not owner-accepted**; additive tooling only
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; amended by ADR-027. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-04
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-020, ADR-022, ADR-015, ADR-025

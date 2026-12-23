@@ -1,4 +1,9 @@
-import type { ReportRunView, ReportSnapshot } from '../../reporting/types.ts';
+import type {
+  ReportRunView,
+  ReportSnapshot,
+  ReportRedaction,
+  ReportWebsiteFindingInput,
+} from '../../reporting/types.ts';
 import type { MetricResult } from '../../core/metrics.ts';
 import type { ClaimLevelMetrics } from '../../core/claimMetrics.ts';
 import {
@@ -18,6 +23,7 @@ import {
   formatDateTime,
   formatPercent,
   humanize,
+  plural,
   propositionStatusBadge,
   statusBadge,
   externalUrl,
@@ -44,7 +50,12 @@ function intentCoverageTable(run: ReportRunView): Html {
     return html``;
   }
   return html`
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Intent-group coverage for ${run.name}"
+    >
       <table class="metric-table">
         <caption>
           Intent-group coverage for ${run.name}; repeated queries for one intent count once.
@@ -94,7 +105,7 @@ function metricTable(run: ReportRunView): Html {
     run.metrics.observedAnswerCoverage,
   ];
   return html`
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Metrics for ${run.name}">
       <table class="metric-table">
         <caption>
           Metrics for ${run.name}; definitions, denominators, and exclusions are explicit.
@@ -136,6 +147,22 @@ function metricTable(run: ReportRunView): Html {
     ${intentCoverageTable(run)} ${statementSection(run)}
     <p class="small muted">${run.metrics.notes.join(' ')}</p>
   `;
+}
+
+/** What the denominator consists of, as stored. The definitions say these are shown apart from the rate. */
+function breakdownList(metric: MetricResult): Html | string {
+  const parts = Object.entries(metric.breakdown ?? {}).filter(([, count]) => count > 0);
+  return parts.length === 0
+    ? ''
+    : html`<ul class="small">
+        ${parts.map(
+          ([label, count]) =>
+            html`<li>
+              ${CLAIM_CITATION_SUPPORT_DISPLAY[label as ClaimCitationSupportLabel] ?? humanize(label)}:
+              ${String(count)}
+            </li>`,
+        )}
+      </ul>`;
 }
 
 function claimMetricRows(run: ReportRunView): MetricResult[] {
@@ -251,7 +278,12 @@ function statementSection(run: ReportRunView): Html {
       }
     </p>
     ${reviewProgressNote(claimLevel)}
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Statement-level metrics for ${run.name}"
+    >
       <table class="metric-table">
         <caption>
           Statement-level metrics for ${run.name}. These count statements, citations mappings, and
@@ -281,6 +313,7 @@ function statementSection(run: ReportRunView): Html {
                       ? 'Not available'
                       : `${metric.numerator} / ${metric.denominator}`
                   }
+                  ${breakdownList(metric)}
                 </td>
                 <td>
                   ${
@@ -447,7 +480,12 @@ function claimSection(snapshot: ReportSnapshot): Html {
                           proposition.evidence.length === 0
                             ? html`<p class="muted">No evidence relationships recorded.</p>`
                             : html`
-                                <div class="table-wrap">
+                                <div
+                                  class="table-wrap"
+                                  tabindex="0"
+                                  role="region"
+                                  aria-label="Evidence for proposition ${proposition.id}"
+                                >
                                   <table>
                                     <caption>
                                       Evidence for proposition ${proposition.id}
@@ -473,7 +511,8 @@ function claimSection(snapshot: ReportSnapshot): Html {
                                               ${externalUrl(row.source.canonicalUri)}
                                             </td>
                                             <td>
-                                              <pre class="raw-answer">${row.evidence.excerpt}</pre>
+                                              <pre class="raw-answer" tabindex="0">
+${row.evidence.excerpt}</pre>
                                               <div class="small muted">${row.evidence.locator}</div>
                                             </td>
                                             <td>${row.relationship.rationale}</td>
@@ -530,24 +569,7 @@ function auditSection(snapshot: ReportSnapshot): Html {
             ${
               audit.findings.length === 0
                 ? html`<p class="muted">No in-document findings were emitted.</p>`
-                : audit.findings.map(
-                    (finding) => html`
-                      <section
-                        class="finding finding-${finding.severity === 'BLOCKING' ? 'blocking' : finding.severity === 'LIKELY_DISCOVERABILITY_ISSUE' ? 'likely' : 'other'}"
-                      >
-                        <h4>
-                          ${finding.title}
-                          ${statusBadge(severityLabel(finding.severity), severityTone(finding.severity))}
-                        </h4>
-                        <p>${finding.observation}</p>
-                        <p class="small muted">${finding.rationale}</p>
-                        <p><strong>Suggested action:</strong> ${finding.recommendation}</p>
-                        <p class="small muted">
-                          Locator: ${finding.locator} · code: ${finding.code}
-                        </p>
-                      </section>
-                    `,
-                  )
+                : audit.findings.map(websiteFindingCard)
             }
             <h4>Unavailable checks</h4>
             <ul class="unavailable-list">
@@ -599,7 +621,7 @@ function runSection(snapshot: ReportSnapshot): Html {
                       ? html`<p class="muted">
                           No answer text (${observation.errorNote ?? observation.status}).
                         </p>`
-                      : html`<pre class="raw-answer">${observation.answerText}</pre>`
+                      : html`<pre class="raw-answer" tabindex="0">${observation.answerText}</pre>`
                   }
                   ${observation.errorNote === null ? '' : html`<p class="field-error">Note: ${observation.errorNote}</p>`}
                   ${
@@ -668,7 +690,12 @@ function findingsSection(snapshot: ReportSnapshot): Html {
       such as improved or regressed is the outcome of a stored comparison between two manual
       captures, and an association is not a cause.
     </p>
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Tracked findings at generation time"
+    >
       <table>
         <caption>
           Tracked findings at generation time
@@ -810,7 +837,12 @@ function comparisonSection(snapshot: ReportSnapshot): Html {
               comparison.metricDeltas.length === 0
                 ? ''
                 : html`
-                    <div class="table-wrap">
+                    <div
+                      class="table-wrap"
+                      tabindex="0"
+                      role="region"
+                      aria-label="Descriptive deltas"
+                    >
                       <table>
                         <caption>
                           Descriptive deltas; association is not causation.
@@ -848,9 +880,188 @@ function comparisonSection(snapshot: ReportSnapshot): Html {
   `;
 }
 
+/** Said instead of an empty section, so a missing record is never read as "there were none". */
+function notCarried(snapshot: ReportSnapshot, what: string): Html {
+  return html`<p class="muted">
+    This snapshot was generated by report template ${snapshot.templateVersion}, which did not record
+    ${what}.
+  </p>`;
+}
+
+function websiteFindingCard(finding: ReportWebsiteFindingInput): Html {
+  return html`
+    <section
+      class="finding finding-${finding.severity === 'BLOCKING' ? 'blocking' : finding.severity === 'LIKELY_DISCOVERABILITY_ISSUE' ? 'likely' : 'other'}"
+    >
+      <h4>
+        ${finding.title}
+        ${statusBadge(severityLabel(finding.severity), severityTone(finding.severity))}
+      </h4>
+      <p>${finding.observation}</p>
+      <p class="small muted">${finding.rationale}</p>
+      <p><strong>Suggested action:</strong> ${finding.recommendation}</p>
+      <p class="small muted">Locator: ${finding.locator} · code: ${finding.code}</p>
+    </section>
+  `;
+}
+
+function sitePolicySection(snapshot: ReportSnapshot): Html {
+  if (snapshot.sitePolicyAudits === undefined) {
+    return notCarried(snapshot, 'crawler-policy checks');
+  }
+  if (snapshot.sitePolicyAudits.length === 0) {
+    return html`<p class="muted">
+      No robots.txt or sitemap text was checked. That does not mean crawlers are allowed.
+    </p>`;
+  }
+  return html`<div class="stack">
+    ${snapshot.sitePolicyAudits.map(
+      (audit) => html`
+        <article class="card">
+          <h4>${audit.label}</h4>
+          <p class="small muted">
+            ${audit.siteUrl} · supplied
+            ${[audit.hasRobots ? 'robots.txt' : '', audit.hasSitemap ? 'sitemap' : ''].filter((value) => value !== '').join(' and ')}
+            · checked ${formatDateTime(audit.auditedAt)} · ${audit.methodologyVersion}
+          </p>
+          ${audit.findings.length === 0 ? html`<p class="muted">No findings.</p>` : audit.findings.map(websiteFindingCard)}
+        </article>
+      `,
+    )}
+  </div>`;
+}
+
+function citedPagesSection(snapshot: ReportSnapshot): Html {
+  if (snapshot.citedPages === undefined) {
+    return notCarried(snapshot, 'cited pages');
+  }
+  if (snapshot.citedPages.length === 0) {
+    return html`<p class="muted">No citations were captured in the finalized runs.</p>`;
+  }
+  return html`
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Pages cited in finalized runs, most cited first"
+    >
+      <table>
+        <caption>
+          Pages cited in finalized runs, most cited first
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Page</th>
+            <th scope="col">Citations</th>
+            <th scope="col">Linked to a recorded source</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${snapshot.citedPages.map(
+            (page) => html`
+              <tr>
+                <td class="mono">${page.identity}</td>
+                <td>${page.citations}</td>
+                <td>
+                  ${page.linkedCitations} of
+                  ${page.citations}${page.sourceTitles.length === 0 ? '' : `: ${page.sourceTitles.join(', ')}`}
+                </td>
+              </tr>
+            `,
+          )}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">
+      A link says which source a page is, not that it supports the answer. These counts are not part
+      of any metric.
+    </p>
+  `;
+}
+
+function disputeSection(snapshot: ReportSnapshot): Html {
+  if (snapshot.disputes === undefined) {
+    return notCarried(snapshot, 'disputes');
+  }
+  if (snapshot.disputes.length === 0) {
+    return html`<p class="muted">
+      No dispute or correction request was recorded when this report was generated.
+    </p>`;
+  }
+  return html`
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Challenges to records in this project"
+    >
+      <table>
+        <caption>
+          Challenges to records in this project
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Dispute</th>
+            <th scope="col">Record</th>
+            <th scope="col">Statement challenged</th>
+            <th scope="col">Status then</th>
+            <th scope="col">Latest reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${snapshot.disputes.map(
+            (dispute) => html`
+              <tr>
+                <td>${dispute.referenceNumber}</td>
+                <td>
+                  ${dispute.subjectLabel}
+                  <div class="small muted">${humanize(dispute.subjectType)}</div>
+                </td>
+                <td>${dispute.challengedStatement}</td>
+                <td>
+                  ${statusBadge(humanize(dispute.status), dispute.unresolved ? 'warn' : 'neutral')}
+                </td>
+                <td>${dispute.latestRationale ?? 'Not examined yet'}</td>
+              </tr>
+            `,
+          )}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/** Always at the top of a shared copy, so nobody mistakes it for the whole report. */
+function redactionNotice(redaction: ReportRedaction): Html {
+  return html`<div class="notice" role="note">
+    <p>
+      <strong>This is a shared copy with text withheld.</strong> Withheld text is marked where it
+      stood. Figures were calculated from the full report and were not changed.
+    </p>
+    ${
+      redaction.withheld.length === 0 && redaction.termReplacements === 0
+        ? html`<p>Nothing was chosen to be withheld.</p>`
+        : html`<ul>
+            ${redaction.withheld.map(
+              (entry) => html`<li>${entry.label}: ${plural(entry.fields, 'place')}</li>`,
+            )}
+            ${
+              redaction.termReplacements === 0
+                ? ''
+                : html`<li>Particular words: ${plural(redaction.termReplacements, 'place')}</li>`
+            }
+          </ul>`
+    }
+  </div>`;
+}
+
 export function renderReport(
   snapshot: ReportSnapshot,
-  options: { supersededByReportId?: string | null } = {},
+  options: {
+    supersededByReportId?: string | null;
+    /** Set when the page around the report already has its own main heading. */
+    embedded?: boolean;
+  } = {},
 ): Html {
   return html`
     <article class="report">
@@ -867,7 +1078,17 @@ export function renderReport(
                 snapshot remains unchanged for audit.
               </div>`
         }
-        <h1>${snapshot.report.title}</h1>
+        ${
+          (snapshot.disputes ?? []).some((dispute) => dispute.unresolved)
+            ? html`<div class="notice" role="note">
+                Some records in this report were under an unresolved challenge when it was
+                generated.
+                <a href="#disputes">See disputes</a>.
+              </div>`
+            : ''
+        }
+        ${snapshot.redaction === undefined ? '' : redactionNotice(snapshot.redaction)}
+        ${options.embedded === true ? html`<h2>${snapshot.report.title}</h2>` : html`<h1>${snapshot.report.title}</h1>`}
         <p class="lede">${snapshot.scope.subject}</p>
         <dl class="definition-list">
           ${definitionRow('Methodology', html`${snapshot.report.methodologyVersion}`)}
@@ -885,6 +1106,7 @@ export function renderReport(
           <a class="button button-small" href="#comparisons">Change over time</a>
           <a class="button button-small" href="#remediation">Next steps</a>
           <a class="button button-small" href="#limitations">Limitations</a>
+          <a class="button button-small" href="#disputes">Disputes</a>
         </nav>
       </header>
 
@@ -997,6 +1219,8 @@ export function renderReport(
           Only supplied HTML was analysed. Network-dependent checks were unavailable, not passed.
         </p>
         ${auditSection(snapshot)}
+        <h3>Crawler policy</h3>
+        ${sitePolicySection(snapshot)}
         ${
           snapshot.unavailableChecks.length === 0
             ? ''
@@ -1012,6 +1236,8 @@ export function renderReport(
       <section class="report-section" id="runs">
         <h2>6. Manual AI answer runs and metrics</h2>
         ${runSection(snapshot)}
+        <h3>Cited pages</h3>
+        ${citedPagesSection(snapshot)}
       </section>
 
       <section class="report-section" id="comparisons">
@@ -1033,7 +1259,12 @@ export function renderReport(
           snapshot.remediation.length === 0
             ? html`<p class="muted">No specific next steps were derived.</p>`
             : html`
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Remediation suggestions derived from recorded evidence and findings"
+                >
                   <table>
                     <caption>
                       Remediation suggestions derived from recorded evidence and findings
@@ -1084,6 +1315,11 @@ export function renderReport(
           This report is one snapshot. Aporia makes no guarantee about provider indexing, caching,
           memory, ranking, recommendation, or future citation.
         </p>
+      </section>
+
+      <section class="report-section" id="disputes">
+        <h2>11. Corrections and disputes</h2>
+        ${disputeSection(snapshot)}
       </section>
     </article>
   `;

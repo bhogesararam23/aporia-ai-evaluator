@@ -1,6 +1,7 @@
 # ADR-010: Use Manually Captured Observations as the Only v0.1 Answer Source
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-28
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-003, ADR-004, ADR-005, ADR-007, ADR-008

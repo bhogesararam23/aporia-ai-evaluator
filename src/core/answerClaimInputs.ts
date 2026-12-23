@@ -422,6 +422,12 @@ export function validateClaimCitationLinkInput(
       message: `A statement recorded as “${relevance}” asserts nothing, so no cited material can support it. ${permittedCitationSupportLabels(relevance).join(', ')} are the assessments this relevance supports. If the statement does assert something, correct its relevance instead.`,
     });
   }
+  if (support === 'SOURCE_NOT_FOUND' && rationale !== undefined && rationale.length < 20) {
+    issues.push({
+      field: 'rationale',
+      message: 'Say where you looked for the source, in at least 20 characters.',
+    });
+  }
   if (issues.length > 0) {
     return { ok: false, issues };
   }
