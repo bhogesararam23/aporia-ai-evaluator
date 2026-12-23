@@ -75,7 +75,12 @@ function hostTable(citations: readonly ProjectCitation[]): Html {
   );
   return html`
     <h2>Cited sites</h2>
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="How often each site was cited in the captured answers"
+    >
       <table>
         <caption>
           How often each site was cited in the captured answers
@@ -155,7 +160,7 @@ function citedPageBody(
     ${errorSummary(issues)}
     <p class="mono">${externalUrl(group.host === null ? null : group.identity, group.identity)}</p>
     <h2>Where it was cited</h2>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Citations of this page">
       <table>
         <caption>
           Citations of this page
@@ -322,7 +327,12 @@ export const citationRoutes: RouteDefinition[] = [
                 ${
                   shown.length === 0
                     ? html`<p>Every cited page is linked to a source.</p>`
-                    : html`<div class="table-wrap">
+                    : html`<div
+                        class="table-wrap"
+                        tabindex="0"
+                        role="region"
+                        aria-label="Cited pages, most cited first"
+                      >
                         <table>
                           <caption>
                             Cited pages, most cited first

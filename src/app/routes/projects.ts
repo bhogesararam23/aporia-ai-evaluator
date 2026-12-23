@@ -611,7 +611,12 @@ export const projectRoutes: RouteDefinition[] = [
                   'Entities are optional, but they help describe roles and attribution.',
                 )
               : html`
-                  <div class="table-wrap">
+                  <div
+                    class="table-wrap"
+                    tabindex="0"
+                    role="region"
+                    aria-label="All entities in ${detail.project.name}"
+                  >
                     <table>
                       <caption>
                         All entities in ${detail.project.name}
@@ -891,7 +896,12 @@ export const projectRoutes: RouteDefinition[] = [
                   })}
                   ${submitButton('Show', 'secondary')}
                 </form>
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="${entityType === undefined ? 'All events' : `${humanize(entityType)} events`} in ${detail.project.name}"
+                >
                   <table>
                     <caption>
                       ${entityType === undefined ? 'All events' : `${humanize(entityType)} events`}

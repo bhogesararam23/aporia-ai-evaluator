@@ -255,7 +255,12 @@ function querySetDetailPage(
             'Add representative questions with declared intent, expected elements, and inclusion rationale.',
           )
         : html`
-            <div class="table-wrap">
+            <div
+              class="table-wrap"
+              tabindex="0"
+              role="region"
+              aria-label="Query set ${set.name} version ${set.version}"
+            >
               <table>
                 <caption>
                   Query set ${set.name} version ${set.version}
@@ -382,7 +387,12 @@ export const querySetRoutes: RouteDefinition[] = [
                 >`,
               )
             : html`
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Query sets in ${project.project.name}"
+                >
                   <table>
                     <caption>
                       Query sets in ${project.project.name}

@@ -130,13 +130,13 @@ function history(checks: readonly SourceCheckRecord[]): Html {
   return checks.length === 0
     ? html`<p class="muted">Nobody has recorded looking at it again.</p>`
     : html`
-        <ul class="timeline">
+        <ul class="audit-list">
           ${checks.map(
             (check) => html`
               <li>
                 ${sourceCheckBadge(check.outcome)} ${formatDateTime(check.checkedAt)} ·
                 ${check.reviewer}
-                ${check.note === null ? '' : html`<p class="preserve">${check.note}</p>`}
+                ${check.note === null ? '' : html`<p class="preserve-lines">${check.note}</p>`}
                 ${check.newUri === null ? '' : html`<div>New address: ${externalUrl(check.newUri)}</div>`}
               </li>
             `,
@@ -192,7 +192,7 @@ function sourcePage(
           ${definitionRow('Published', html`${source.publicationDate ?? 'Not recorded'}`)}
           ${definitionRow('Language', html`${source.language}`)}
         </dl>
-        ${source.notes === null ? '' : html`<p class="preserve">${source.notes}</p>`}
+        ${source.notes === null ? '' : html`<p class="preserve-lines">${source.notes}</p>`}
       </section>
       <section class="card">
         <h2>Record another look</h2>

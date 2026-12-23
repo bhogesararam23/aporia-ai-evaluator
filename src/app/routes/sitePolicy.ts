@@ -294,7 +294,12 @@ export const sitePolicyRoutes: RouteDefinition[] = [
                 action,
               )
             : html`
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Crawler-policy checks in ${project.project.name}"
+                >
                   <table>
                     <caption>
                       Crawler-policy checks in ${project.project.name}

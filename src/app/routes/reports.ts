@@ -110,7 +110,12 @@ function reportsListPage(
             'Generate a report after recording claims and at least one finalized run. An empty project can still produce an honest empty report.',
           )
         : html`
-            <div class="table-wrap">
+            <div
+              class="table-wrap"
+              tabindex="0"
+              role="region"
+              aria-label="Report snapshots for ${project.project.name}"
+            >
               <table>
                 <caption>
                   Report snapshots for ${project.project.name}

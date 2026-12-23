@@ -50,7 +50,12 @@ function intentCoverageTable(run: ReportRunView): Html {
     return html``;
   }
   return html`
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Intent-group coverage for ${run.name}"
+    >
       <table class="metric-table">
         <caption>
           Intent-group coverage for ${run.name}; repeated queries for one intent count once.
@@ -100,7 +105,7 @@ function metricTable(run: ReportRunView): Html {
     run.metrics.observedAnswerCoverage,
   ];
   return html`
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Metrics for ${run.name}">
       <table class="metric-table">
         <caption>
           Metrics for ${run.name}; definitions, denominators, and exclusions are explicit.
@@ -257,7 +262,12 @@ function statementSection(run: ReportRunView): Html {
       }
     </p>
     ${reviewProgressNote(claimLevel)}
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Statement-level metrics for ${run.name}"
+    >
       <table class="metric-table">
         <caption>
           Statement-level metrics for ${run.name}. These count statements, citations mappings, and
@@ -453,7 +463,12 @@ function claimSection(snapshot: ReportSnapshot): Html {
                           proposition.evidence.length === 0
                             ? html`<p class="muted">No evidence relationships recorded.</p>`
                             : html`
-                                <div class="table-wrap">
+                                <div
+                                  class="table-wrap"
+                                  tabindex="0"
+                                  role="region"
+                                  aria-label="Evidence for proposition ${proposition.id}"
+                                >
                                   <table>
                                     <caption>
                                       Evidence for proposition ${proposition.id}
@@ -479,7 +494,8 @@ function claimSection(snapshot: ReportSnapshot): Html {
                                               ${externalUrl(row.source.canonicalUri)}
                                             </td>
                                             <td>
-                                              <pre class="raw-answer">${row.evidence.excerpt}</pre>
+                                              <pre class="raw-answer" tabindex="0">
+${row.evidence.excerpt}</pre>
                                               <div class="small muted">${row.evidence.locator}</div>
                                             </td>
                                             <td>${row.relationship.rationale}</td>
@@ -588,7 +604,7 @@ function runSection(snapshot: ReportSnapshot): Html {
                       ? html`<p class="muted">
                           No answer text (${observation.errorNote ?? observation.status}).
                         </p>`
-                      : html`<pre class="raw-answer">${observation.answerText}</pre>`
+                      : html`<pre class="raw-answer" tabindex="0">${observation.answerText}</pre>`
                   }
                   ${observation.errorNote === null ? '' : html`<p class="field-error">Note: ${observation.errorNote}</p>`}
                   ${
@@ -657,7 +673,12 @@ function findingsSection(snapshot: ReportSnapshot): Html {
       such as improved or regressed is the outcome of a stored comparison between two manual
       captures, and an association is not a cause.
     </p>
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Tracked findings at generation time"
+    >
       <table>
         <caption>
           Tracked findings at generation time
@@ -799,7 +820,12 @@ function comparisonSection(snapshot: ReportSnapshot): Html {
               comparison.metricDeltas.length === 0
                 ? ''
                 : html`
-                    <div class="table-wrap">
+                    <div
+                      class="table-wrap"
+                      tabindex="0"
+                      role="region"
+                      aria-label="Descriptive deltas"
+                    >
                       <table>
                         <caption>
                           Descriptive deltas; association is not causation.
@@ -896,7 +922,12 @@ function citedPagesSection(snapshot: ReportSnapshot): Html {
     return html`<p class="muted">No citations were captured in the finalized runs.</p>`;
   }
   return html`
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Pages cited in finalized runs, most cited first"
+    >
       <table>
         <caption>
           Pages cited in finalized runs, most cited first
@@ -941,7 +972,12 @@ function disputeSection(snapshot: ReportSnapshot): Html {
     </p>`;
   }
   return html`
-    <div class="table-wrap">
+    <div
+      class="table-wrap"
+      tabindex="0"
+      role="region"
+      aria-label="Challenges to records in this project"
+    >
       <table>
         <caption>
           Challenges to records in this project
@@ -1206,7 +1242,12 @@ export function renderReport(
           snapshot.remediation.length === 0
             ? html`<p class="muted">No specific next steps were derived.</p>`
             : html`
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Remediation suggestions derived from recorded evidence and findings"
+                >
                   <table>
                     <caption>
                       Remediation suggestions derived from recorded evidence and findings

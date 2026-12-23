@@ -216,7 +216,12 @@ export const sourceRoutes: RouteDefinition[] = [
                   ${toReview.length} of ${allSources.length} not looked at for ${intervalDays} days,
                   or changed when last checked.
                 </p>
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Sources in ${detail.project.name}"
+                >
                   <table>
                     <caption>
                       Sources in ${detail.project.name}

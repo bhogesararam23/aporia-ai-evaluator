@@ -290,7 +290,12 @@ function listPage(context: RequestContext, projectId: string) {
             >`,
           )
         : html`
-            <div class="table-wrap">
+            <div
+              class="table-wrap"
+              tabindex="0"
+              role="region"
+              aria-label="Achievement records in ${project.project.name}"
+            >
               <table>
                 <caption>
                   Achievement records in ${project.project.name}

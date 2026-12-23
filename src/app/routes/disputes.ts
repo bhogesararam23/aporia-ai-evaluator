@@ -349,7 +349,12 @@ export const disputeRoutes: RouteDefinition[] = [
               )
             : html`
                 <p>${plural(open, 'dispute')} unresolved of ${disputes.length}.</p>
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Disputes in ${project.project.name}"
+                >
                   <table>
                     <caption>
                       Disputes in ${project.project.name}, newest first

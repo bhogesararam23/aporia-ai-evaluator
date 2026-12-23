@@ -486,7 +486,7 @@ function observationBlock(
       ${
         observation.answerText === null
           ? html`<p class="muted">No answer text recorded.</p>`
-          : html`<pre class="raw-answer">${observation.answerText}</pre>`
+          : html`<pre class="raw-answer" tabindex="0">${observation.answerText}</pre>`
       }
       ${
         observation.errorNote === null
@@ -705,7 +705,12 @@ function metricsSection(metrics: RunMetrics): Html {
                 report to use intent-group coverage.
               </p>`
             : html`
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Coverage by query intent group"
+                >
                   <table>
                     <caption>
                       Coverage by query intent group. Repeated queries for one intent count once.
@@ -745,7 +750,7 @@ function metricsSection(metrics: RunMetrics): Html {
                 </div>
                 <details class="small">
                   <summary>Query rows in this run</summary>
-                  <div class="table-wrap">
+                  <div class="table-wrap" tabindex="0" role="region" aria-label="Per-query detail">
                     <table>
                       <caption>
                         Per-query detail; these rows are not the coverage unit.
@@ -1051,7 +1056,12 @@ export const runRoutes: RouteDefinition[] = [
                 >`,
               )
             : html`
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Manual capture runs in ${project.project.name}"
+                >
                   <table>
                     <caption>
                       Manual capture runs in ${project.project.name}

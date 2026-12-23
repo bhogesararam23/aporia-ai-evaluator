@@ -388,7 +388,7 @@ function evidenceDisplay(
               Locator: ${row.evidence.locator} · extracted
               ${formatDateTime(row.evidence.extractedAt)}
             </p>
-            <pre class="raw-answer">${row.evidence.excerpt}</pre>
+            <pre class="raw-answer" tabindex="0">${row.evidence.excerpt}</pre>
             <p><strong>Rationale:</strong> ${row.relationship.rationale}</p>
             <p class="small muted">
               Reviewer: ${row.relationship.reviewer} · ${formatDateTime(row.relationship.createdAt)}
@@ -829,7 +829,12 @@ export const claimRoutes: RouteDefinition[] = [
                 >`,
               )
             : html`
-                <div class="table-wrap">
+                <div
+                  class="table-wrap"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Claims in ${detail.project.name}"
+                >
                   <table>
                     <caption>
                       Claims in ${detail.project.name}

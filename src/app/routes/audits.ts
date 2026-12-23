@@ -186,7 +186,7 @@ export const auditRoutes: RouteDefinition[] = [
                 >`,
               )
             : html`
-                <div class="table-wrap home-grid">
+                <div class="home-grid">
                   <table>
                     <caption>
                       HTML audits in ${project.project.name}

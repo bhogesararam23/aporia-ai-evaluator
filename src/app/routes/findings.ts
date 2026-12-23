@@ -196,7 +196,12 @@ function referencePanel(
               rather than to memory.
             </p>`
           : html`
-              <div class="table-wrap">
+              <div
+                class="table-wrap"
+                tabindex="0"
+                role="region"
+                aria-label="Records pointed at by ${finding.reference}"
+              >
                 <table>
                   <caption>
                     Records pointed at by ${finding.reference}
@@ -654,7 +659,12 @@ function comparisonsPanel(finding: FindingRecord, projectId: string): Html {
             ${
               comparison.deltas.length === 0
                 ? ''
-                : html` <div class="table-wrap">
+                : html` <div
+                    class="table-wrap"
+                    tabindex="0"
+                    role="region"
+                    aria-label="What moved, and by how much, between the two captures"
+                  >
                     <table>
                       <caption>
                         What moved, and by how much, between the two captures
@@ -852,7 +862,12 @@ function listPage(
               >`,
             )
           : html`
-              <div class="table-wrap">
+              <div
+                class="table-wrap"
+                tabindex="0"
+                role="region"
+                aria-label="Findings in this project"
+              >
                 <table>
                   <caption>
                     Findings in this project
@@ -1113,7 +1128,7 @@ function deltaTable(rows: readonly MetricComparisonRow[]): Html {
     </p>`;
   }
   return html`
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Every metric both runs produced">
       <table>
         <caption>
           Every metric both runs produced
