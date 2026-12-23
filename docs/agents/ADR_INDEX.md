@@ -36,6 +36,8 @@ ADRs are append-only decision records. Identifiers are sequential and never reus
 | [ADR-030](adrs/ADR-030-crawler-policy-checks-from-supplied-files.md) | Check crawler policy from supplied robots.txt and sitemap text | Proposed | 2026-12-23 | RFC 9309 decisions with the deciding line, a dated and cited crawler list, nothing fetched, "allowed" never means "crawled". |
 | [ADR-031](adrs/ADR-031-citation-to-source-identity.md) | Record which source a cited page is | Proposed | 2026-12-23 | A withdrawable statement of identity made by a person; support stays separate and no metric changes. |
 | [ADR-032](adrs/ADR-032-disputes-as-review-events.md) | Record disputes as review events beside the record | Proposed | 2026-12-23 | Append-only path to a decision and appeal; contested achievements cannot be approved or exported. |
+| [ADR-033](adrs/ADR-033-report-redaction.md) | Share a report by withholding, and always say what was withheld | Proposed | 2026-12-23 | Text is classified by position and unknown text is withheld; figures never change; the stored report is untouched. |
+| [ADR-034](adrs/ADR-034-source-checks-beside-the-source.md) | Record a later look at a source beside the source | Proposed | 2026-12-23 | Append-only checks that change no evidence or conclusion; the claim page tells the reviewer. |
 
 ## ADR lifecycle
 
