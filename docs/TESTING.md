@@ -149,11 +149,16 @@ The project has no build step: Node runs the TypeScript sources and `tsc --noEmi
 | Unit and integration: artifact publication (v0.8) | `benchmark-artifact-io.test.ts`, `benchmark-publication-cli.test.ts` | Atomic temp-plus-rename publish; an existing target refused by name and digest unless `--overwrite`, which then reports the displaced digest; a directory batch that refuses collisions before staging, rolls back a mid-batch failure and restores replaced bytes; an identical rerun left alone and said; and every benchmark command's report, manifest, snapshot, packet, template, canonical export and receipt going through that one path |
 | Unit: report byte compatibility (v0.8) | `benchmark-report-compatibility.test.ts` | The serialisation the merged v0.7 code path produced over a synthetic fixture corpus is pinned by digest, so `benchmark-report-v2` cannot gain a field or reorder a key; the v0.7 key order inside `structuralReadiness` is asserted directly; and `caseDigest`/`CorpusDigest` keep their existing 16-hex shapes rather than being widened into the new identities |
 | Unit: adversarial strata (ADR-029) | `benchmark-adversarial-strata.test.ts` | Fabricated-source and prompt-injection strata are required separately; embedded instructions change no produced label and reach the reviewer verbatim; a receipt written under another strata list fails as `STRATA-DRIFT` |
+| Unit and integration: v0.9 | listed per capability in [Implementation Status](IMPLEMENTATION_STATUS.md), “v0.9 additions” | robots.txt and sitemap reading, citation links, disputes, source checks, redaction, comparable runs, search, activity paging, output locks, reviewer agreement, theme contrast |
 | Architecture and policy | `boundaries.test.ts`, `docs-links.test.ts`, `no-network.test.ts` | Layer boundaries, relative documentation links, no external network/provider client code |
 
 Most tests use in-memory SQLite and temporary data directories. No test writes to the production `data/` directory. Test fixtures are isolated from the shipped application; the application starts with no seeded projects, claims, runs, or reports.
 
 ## 4. Results at the time of this document
+
+Measured on 2026-12-23 on the v0.9 branch, Linux x64, Node v24.24.0: **1218 tests, 1218 passing, 0 skipped** (770 unit,
+448 integration); typecheck, lint, format and boundaries pass; `npm run verify:workflow` 30 passed, 0 failed, 0 not run.
+Earlier measurements follow.
 
 Re-measured on 2026-12-23 at `aa73819` (merged v0.8), Linux x64, Node v24.24.0: typecheck, lint, format and boundaries
 pass; **1073 tests, 1073 passing, 0 skipped** (681 unit, 392 integration), including the symlink refusal the Windows

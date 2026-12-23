@@ -3,6 +3,16 @@
 - Status: Proposed sequencing, not a delivery commitment
 - Date: 2026-12-23
 
+## Implementation note — 2026-12-23 (v0.9, on a branch, not merged)
+
+Local core v0.9 closes gaps that the documents listed as open and that needed no owner decision: crawler policy from
+supplied files, citation-to-source links, disputes with appeal, later looks at a source, redacted report copies,
+comparable runs side by side, search, a complete activity log, one writer per benchmark output, a collection plan and
+reviewer agreement. The [Implementation Status](../IMPLEMENTATION_STATUS.md) lists each with its tests.
+
+**What v0.9 does not do:** it reaches no network, publishes nothing, changes no metric or default rule, and still has no
+reviewed benchmark case. Public pages, monitoring and providers stay in the later phases below.
+
 ## Implementation note — 2026-11-05 (v0.8, merged to `main` at `aa73819` via PR #11)
 
 Local core v0.8 makes the release v0.7 created actually govern a run, and hardens the file handling around it.

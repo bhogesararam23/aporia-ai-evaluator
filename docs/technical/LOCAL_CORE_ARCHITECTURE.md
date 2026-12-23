@@ -199,11 +199,11 @@ There is no authentication. Anyone with access to the local operating-system acc
 ## 13. What is intentionally absent
 
 - Provider SDKs, API keys, LLM calls, search APIs, and provider capability claims.
-- Remote URL fetching, crawling, robots.txt retrieval, sitemap retrieval, and live link checking.
+- Remote URL fetching, crawling, retrieval of robots.txt or sitemaps, and live link checking. Supplied robots.txt and sitemap text is checked since v0.9.
 - Achievement-page publication, remote structured-data publication, CMS adapters, and public routes; local achievement records and approved downloads exist.
 - Accounts, multi-tenancy, roles, OAuth, billing, analytics, and background workers.
 - Scheduled retesting, alerting, and benchmark calibration.
-- A dedicated review-event table; review history is represented by append-only assessments, revision rows and audit events. Achievement records, revisions, links and approvals are implemented.
+- Authenticated reviewers. Disputes have review events since v0.9, recorded by the one operator.
 
 These exclusions are product and safety decisions, not hidden missing pieces. Reports and the UI state the applicable unavailable states.
 

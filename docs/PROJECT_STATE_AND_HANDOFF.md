@@ -2,7 +2,8 @@
 
 - Status: Current-state summary, checked against the code and a live run
 - Snapshot date: 2026-12-23
-- Snapshot commit: `aa73819` (`main`, merge of PR #11, local core v0.8), plus the ADR-029 change described in §7
+- Snapshot commit: `main` is at `aa73819` (local core v0.8). This describes the branch of draft PR #12, which adds local
+  core v0.9 and is **not merged**
 - Audience: whoever picks this repository up next, human or agent
 
 Read this first, then follow the links. It summarises; it does not govern. If it conflicts with an accepted ADR, the
@@ -49,14 +50,14 @@ The second part has never been used on real material. **No reviewed case exists,
 
 | Path | Owns | Lines |
 |---|---|---|
-| `src/core` | Vocabularies, validation, evidence rule, claim eligibility, metrics, run comparison. Pure functions, no I/O | 6,132 |
-| `src/persistence` | SQLite, 11 migrations (33 tables, 122 trigger definitions), repositories, audit events, backup | 7,083 |
-| `src/app` | HTTP pipeline, 92 routes, views, orchestration | 12,882 |
-| `src/reporting` | Immutable report snapshots, JSON/CSV and achievement exports | 2,049 |
-| `src/website` | Analysis of HTML the operator supplies; never fetches | 977 |
-| `src/benchmark` | Case contract, review workflow, scoring, releases, run receipts. Pure | 5,617 |
-| `scripts` | Command-line tools; the only disk access for benchmark work | 5,031 |
-| `tests` | 127 test files, 1,077 tests | — |
+| `src/core` | Vocabularies, validation, evidence rule, claim eligibility, metrics, run comparison. Pure functions, no I/O | 6,686 |
+| `src/persistence` | SQLite, 15 migrations (38 tables, 130 trigger definitions), repositories, audit events, backup | 8,234 |
+| `src/app` | HTTP pipeline, 113 routes, views, orchestration | 16,323 |
+| `src/reporting` | Immutable report snapshots, JSON/CSV and achievement exports, redaction | 2,472 |
+| `src/website` | Analysis of HTML, robots.txt and sitemaps the operator supplies; never fetches | 2,348 |
+| `src/benchmark` | Case contract, review workflow, scoring, releases, run receipts, agreement. Pure | 5,934 |
+| `scripts` | Command-line tools; the only disk access for benchmark work | 5,477 |
+| `tests` | 157 test files, 1,218 tests | — |
 | `apps`, `packages`, `commercial` | READMEs marking intended boundaries. **No code** | — |
 
 `scripts/check-boundaries.ts` enforces the import directions. Good places to start reading:
@@ -73,7 +74,7 @@ The second part has never been used on real material. **No reviewed case exists,
 |---|---|---|
 | Metrics | `metrics-v4` | v1–v3 snapshots, rendered as stored and never recomputed |
 | Evidence rule | `evidence-aggregation-v1` | `v2` is implemented but is not the default (ADR-025) |
-| Report template | `report-template-v4` | v1–v3 |
+| Report template | `report-template-v5` | v1–v4 |
 | Run comparison | `comparison-rule-v2` | v1 |
 | Project export | `project-export-v2` | — |
 | Benchmark case / report | `benchmark-case-v2` / `benchmark-report-v2` | case v1 |
@@ -95,26 +96,28 @@ milestone names, not the version number, to tell what is included.
 | v0.6 | `2b1ecab` (PR #9) | Blinded offline review workflow |
 | v0.7 | `e72e77a` (PR #10) | Review provenance and frozen corpus releases |
 | v0.8 | `aa73819` (PR #11) | Runs bound to a release, receipts, hardened file handling |
+| v0.9 | not merged (PR #12) | Crawler policy, citation links, disputes, source checks, redacted sharing, runs over time, search, benchmark planning |
 
 [Session reports](agents/sessions/) hold the detail, including each milestone's own mistakes.
 
 ## 6. Verified state
 
-Run on 2026-12-23 at `aa73819`, Linux x64, Node v24.24.0:
+Run on 2026-12-23 on the v0.9 branch, Linux x64, Node v24.24.0:
 
 | Check | Result |
 |---|---|
 | Typecheck, lint, format, module boundaries | pass |
-| Unit tests | 681 of 681 pass |
-| Integration tests | 392 of 392 pass, none skipped (the symlink test skips on the original Windows host) |
-| `npm run verify:workflow` | 25 of 25 steps pass |
-| Hosted CI on `main` | run `42050305119`: 6 of 6 jobs pass (Linux, macOS, Windows) |
+| Unit tests | 770 of 770 pass |
+| Integration tests | 448 of 448 pass, none skipped |
+| `npm run verify:workflow` | 30 of 30 steps pass |
+| Hosted CI | all jobs pass at `fdd2c65` (Linux, macOS, Windows); PR #12 shows later commits |
+| Chromium, 39 pages | contrast, narrow screen, keyboard reach and focus: no fault left |
 
 Repository facts at the same date: `main` has **no branch protection and no rulesets**, PR #11 merged with no
 recorded review, and no license is declared. The process documents therefore describe conventions, not enforced
 controls.
 
-**Merged is not accepted.** ADR-001 to ADR-007 are accepted. ADR-008 to ADR-029, which cover all of the
+**Merged is not accepted.** ADR-001 to ADR-007 are accepted. ADR-008 to ADR-036, which cover all of the
 implementation, are still Proposed.
 
 ## 7. Issues found while preparing this document
@@ -141,7 +144,7 @@ Issue 1 and the open part of issue 2 need an owner decision.
 
 1. ADR-025: status-changing rule, count-only rule, or stay on v1 (issue 1 above).
 2. How to score a citation to a source that does not exist (issue 2 above).
-3. Accept, amend or reject ADR-008 to ADR-029. ADR-028 also lists three open questions.
+3. Accept, amend or reject ADR-008 to ADR-036. ADR-028 also lists three open questions.
 4. Whether to protect `main`, choose a license, and set the application version.
 5. Whether publication or provider integration is authorised. Both are out of scope until a new ADR says otherwise.
 
@@ -151,8 +154,8 @@ not write the labels, reviewer names or timestamps. Decide item 2 first if fabri
 
 **Engineering that can proceed without a product decision**
 
-- Lock output paths so two benchmark commands cannot publish to the same place at once.
-- Run a keyboard, screen-reader, mobile and cross-browser accessibility check. Only automated structural checks exist.
+- Check the pages with a screen reader, in Safari and Firefox, and on a real phone. Only Chromium was checked.
+- Re-read the vendors' crawler pages from time to time. The list in `src/website/crawlers.ts` is dated and goes stale.
 
 ## 9. Resuming work
 

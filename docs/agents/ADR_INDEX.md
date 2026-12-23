@@ -38,6 +38,8 @@ ADRs are append-only decision records. Identifiers are sequential and never reus
 | [ADR-032](adrs/ADR-032-disputes-as-review-events.md) | Record disputes as review events beside the record | Proposed | 2026-12-23 | Append-only path to a decision and appeal; contested achievements cannot be approved or exported. |
 | [ADR-033](adrs/ADR-033-report-redaction.md) | Share a report by withholding, and always say what was withheld | Proposed | 2026-12-23 | Text is classified by position and unknown text is withheld; figures never change; the stored report is untouched. |
 | [ADR-034](adrs/ADR-034-source-checks-beside-the-source.md) | Record a later look at a source beside the source | Proposed | 2026-12-23 | Append-only checks that change no evidence or conclusion; the claim page tells the reviewer. |
+| [ADR-035](adrs/ADR-035-benchmark-output-lock-agreement-and-plan.md) | One writer per benchmark output, and two read-only planning reports | Proposed | 2026-12-23 | Exclusive lock, never taken over; an interrupted batch's journal is never overwritten; alpha and a collection plan as separate artifacts. |
+| [ADR-036](adrs/ADR-036-comparable-runs-over-time.md) | Show comparable runs side by side, without a trend figure | Proposed | 2026-12-23 | Groups by the existing comparison rule; repeats a run's conditions; points out possible duplicate sources without merging. |
 
 ## ADR lifecycle
 

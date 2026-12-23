@@ -1,6 +1,6 @@
 # Known Limitations and Out-of-Scope Behavior
 
-- Status: Current as of local core v0.8
+- Status: Current as of local core v0.9 (on a branch, not merged)
 - Date: 2026-12-23
 
 This document prevents the implementation from being mistaken for the complete product or a production-ready system. It should be updated whenever a milestone closes one of these gaps.
@@ -17,7 +17,7 @@ This document prevents the implementation from being mistaken for the complete p
 
 - Achievement records are local structured revisions with a preview and downloadable HTML/JSON-LD after explicit approval. No achievement page is published, no remote file is written, and no canonical URL, sitemap, indexing, or provider submission exists.
 - No JSON-LD publication, sitemap submission, canonical redirect, CMS, or Git patch integration exists.
-- Local HTML analysis inspects only supplied bytes. HTTP status, effective headers, redirects, robots.txt, sitemaps, TLS, live link health, rendering, indexing, caching, model memory, and provider citations are unavailable, not passed.
+- Local HTML analysis, and since v0.9 the crawler-policy check, inspect only text the operator supplies. HTTP status, effective headers, redirects, the live robots.txt and sitemap, TLS, live link health, rendering, indexing, caching, model memory, and provider citations are unavailable, not passed. A page that robots.txt allows has not thereby been crawled, and a crawler may ignore the file.
 - Aporia cannot force any system to crawl, index, retain, recommend, or cite content, and does not suggest otherwise.
 
 ## 3. Evaluator validity is not established
@@ -27,7 +27,7 @@ This document prevents the implementation from being mistaken for the complete p
 - No human-reviewed gold set, benchmark, inter-rater study, calibration, or independent validation has been completed.
 - The evidence rule is transparent but unvalidated; the quality of its output depends on human classification quality.
 - Human reviewer labels are asserted local labels, not authenticated identities.
-- No confidence intervals are computed. Samples are purposively selected and repeated responses to one query can be correlated.
+- No confidence intervals are computed for evaluator figures. Samples are purposively selected and repeated responses to one query can be correlated. `benchmark:case plan` prints an interval to show how little a planned sample could establish; it describes no result.
 - No composite score exists. A future composite would require an ADR, calibration, missing-data policy, and misuse review.
 - Metrics cannot be generalized to all AI systems, regions, languages, or future provider behavior. Provider output is an observation under one recorded configuration.
 - The `metrics-v4` eligibility correction is a correctness fix, not validation evidence. Refusals, abstentions, ambiguities, unrelated remarks, reviewer descriptions of omissions and voided records no longer enter factual denominators, so a rate means what it claims; that still says nothing about whether reviewers classified the underlying statements well. Nothing in this repository has measured agreement between reviewers, and no accuracy figure is established or claimed.
@@ -39,7 +39,7 @@ This document prevents the implementation from being mistaken for the complete p
 - Identity statuses are `UNVERIFIED` or `SELF_DECLARED`; no account control, domain control, or independent identity verification exists.
 - Attribution assessment covers the answer’s named entity, role, and source only as recorded by a reviewer. It does not establish legal authorship, ownership, or sole credit.
 - Supporting and contradictory evidence can coexist. A `SUPPORTED_WITHIN_SCOPE` rule result is not universal proof.
-- No dedicated achievement registry, correction/appeal workflow, independent reviewer assignment, or public dispute handling exists. Audit events and append-only assessments provide a local review history.
+- Disputes can be recorded, reviewed, decided and appealed since v0.9, by the same single operator who wrote the record. There is no public complaint route, no independent reviewer assignment, and an upheld dispute corrects nothing by itself or recalls a file already exported.
 
 ### 4.1 Achievement-record and approval limits
 
@@ -73,28 +73,29 @@ This document prevents the implementation from being mistaken for the complete p
 - **Fixed in local core v0.5: duplicate field ids where the same form is rendered once per record.** Previously the shared field helpers emitted a static `field-<name>` id for every instance, so a page with several citation/statement/proposition forms repeated ids (observed up to 11 times) and every `<label for>` / `aria-describedby` but the first resolved to the wrong control — a silent loss for screen-reader and keyboard users that the functional suite never caught, because fields post by `name`. Field components now take an optional per-form `scope`; every repeated-form renderer passes one, and the shared accessibility checker enforces that ids are unique and every `label[for]` resolves. Regression coverage lives in `tests/unit/dom-a11y.test.ts`.
 - Some long forms are necessarily dense (especially proposition decomposition and observation entry). They prioritize completeness over a guided wizard.
 - Error summaries are textual and server-rendered; there is no client-side field focus management beyond native HTML and links.
-- The interface was visually checked in a desktop dark color scheme. Light mode uses the same semantic structure but was not visually reviewed in this session.
+- In v0.9, 39 pages were checked in Chromium by script, in light and dark, at 1280 and 320 pixels, for text contrast, sideways scrolling, keyboard-reachable scrolling boxes and visible focus. Safari, Firefox, real phones, zoom and screen readers were not checked. The script needs a browser and is not part of the repository; the parts that need none run as tests.
 
 ## 8. Reporting and governance limits
 
-- Reports are project snapshots; there is no scheduled monitoring, alerting, retest notification, or longitudinal dashboard.
+- Reports are project snapshots; there is no scheduled monitoring, alerting or retest notification. The change-over-time page shows runs the operator captured; it computes no trend.
 - Comparisons are limited to identical query-set versions and declared provider configuration. Deltas are descriptive, not causal.
 - Findings are tracked work items with an owner **label**, a status lifecycle, and a retest comparison, but they are not a project-management system: there are no due dates, no assignments, no notifications, and no accounts, so nothing verifies who owns or changed a finding. A measured status (`improved`, `unchanged`, `regressed`, `unable to verify`) requires a stored comparison; `unable to verify` is a respectable outcome and is never rendered as fixed.
 - A retest compares two captures the operator made by hand. Creating `retest required` schedules nothing and calls no provider; if no later run exists, there is nothing to compare.
 - Remediation suggestions are derived from recorded gaps and findings. A suggestion becomes a tracked finding only when somebody raises one; the report does not open findings by itself, and a finding raised from a suggestion records the suggestion key rather than a decision that the suggestion was correct.
-- Report exports include all recorded material; there is no redaction workflow or share-scope control. Findings, statement narratives, and comparison reasons are included, so an export may carry an operator's written account of a wrong statement about a real person.
+- A report export holds all recorded material. Since v0.9 a separate copy can be made with chosen kinds of text, and chosen words, withheld. That copy is not anonymised: claims, questions and figures stay, and the operator has to read it before sharing. Aporia controls neither who receives a file nor what happens to it.
+- A later look at a source records what a person saw. Aporia opens no address, so a source nobody has looked at again may have changed without notice. The duplicate notice compares addresses and long excerpts only.
 - No license is declared. No legal, privacy, consumer-protection, or regulatory review has been completed.
 - The repository is not production-ready, independently audited, or backed by verified CI/release controls merely because checks pass locally.
 
 ## 9. Missing domain entities and workflows
 
-The following data-model concepts are documented in the baseline but are not implemented in any local core release through v0.8:
+The following data-model concepts are documented in the baseline but are not implemented in any local core release through v0.9:
 
 - public achievement pages, public URLs and publication statuses (local achievement records and approved exports exist);
 - public report sharing and unguessable links;
-- dedicated review/appeal events (local audit and assessment history are used instead);
+- review by an authenticated or independent person (disputes and appeals are recorded since v0.9 by the operator);
 - provider capability records;
-- citation-to-source resolution;
+- automatic citation-to-source resolution (since v0.9 a person can record which source a cited page is; nothing is fetched);
 - scheduled provider tests and monitoring;
 - accounts, organizations, plans, billing, and quotas.
 
@@ -148,8 +149,8 @@ Do not use it to:
 - **Two behaviours changed on purpose.** A corpus file over 256 KiB is now refused by `benchmark:case` and `benchmark:release` as well as the harness (no ceiling was loosened; the commands that had none became as strict as the one that had one), and an existing output file or directory entry is refused unless `--overwrite` is passed. An automation script that assumed either will now exit non-zero.
 - **An identical rerun is not an error.** A target that already holds exactly the bytes a command would write is left alone and reported, not refused; only a write that would destroy different bytes is. A script that treated "file exists" as its completion signal must read the message instead.
 - **Symlink refusal is unverified on the Windows development host.** It was exercised on Linux on 2026-12-23 and runs in the Linux and macOS CI jobs. `lstatSync`-based rejection of linked corpus entries and manifest files is implemented and tested, but this Windows installation cannot create a symlink (`EPERM` without developer mode), so the test prints its skip reason and runs only on the Linux and macOS CI jobs. Treat "skipped" here as "not demonstrated locally", not as "not needed".
-- **Boundaries are ceilings, not resource governance.** The loader bounds file count, per-file and total bytes, and nesting depth before parsing, which stops a hostile corpus from exhausting memory in one read. There is still no quota, no concurrent-run locking, and no protection against a corpus directory an operator points at something enormous: `verify:workflow`, the server, and these commands are single-operator by design.
-- **Directory rollback is best-effort against I/O failure, not against power loss.** A staged publish refuses collisions first, so the usual failure is caught before anything is written; if a rename fails mid-batch the batch is rolled back and any file that could not be restored is named in the refusal. An interrupted process killed at the wrong instant can still leave a staged directory, which the next run reports rather than silently reuses.
+- **Boundaries are ceilings, not resource governance.** The loader bounds file count, per-file and total bytes, and nesting depth before parsing, which stops a hostile corpus from exhausting memory in one read. Since v0.9 two commands cannot write to one output at once (ADR-035). There is still no quota and no protection against a corpus directory an operator points at something enormous: `verify:workflow`, the server, and these commands are single-operator by design.
+- **Directory rollback is best-effort against I/O failure, not against power loss.** A staged publish refuses collisions first, so the usual failure is caught before anything is written; if a rename fails mid-batch the batch is rolled back and any file that could not be restored is named in the refusal. An interrupted process killed at the wrong instant can still leave a staged directory or a lock file. The next run reports either and stops. Before v0.9 this text already said so, but the next run in fact overwrote the staged directory.
 - **Nothing here has been run against real reviewed material.** The corpora frozen, bound, replayed and verified in this milestone are synthetic fixtures; the receipt contract has never attested a reviewed benchmark run, because no reviewed corpus exists yet.
 
 See [Implementation Status](IMPLEMENTATION_STATUS.md) for the requirement matrix and [Testing](TESTING.md) for what was actually run.

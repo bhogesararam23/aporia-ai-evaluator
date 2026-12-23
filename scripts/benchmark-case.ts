@@ -18,6 +18,8 @@
  *   merge      --corpus <dir> --submissions <dir> --out <dir>  safely import submissions; refuse stale/duplicate/mismatched/undeclared
  *   review     --corpus <dir>                      per-subject agreement / disagreement report (never resolves)
  *   audit      --corpus <dir>                      corpus readiness + provenance (never claims accuracy)
+ *   agreement  --corpus <dir>                      Krippendorff's alpha per axis, from reviewers' own labels only
+ *   plan       --corpus <dir> --per-stratum <n>    what is still to collect for a target you choose
  *   adjudicate --corpus <dir> --issue --out <dir>  write blank adjudication forms bound to each disagreement
  *   adjudicate --corpus <dir> --adjudications <dir> --out <dir>  apply a human adjudication, only where its binding still matches
  *

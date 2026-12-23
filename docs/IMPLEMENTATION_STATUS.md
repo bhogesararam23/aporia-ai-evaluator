@@ -148,6 +148,24 @@ This matrix records what is actually implemented and verified in this repository
 |---|---|---|---|
 | Fabricated-source and prompt-injection strata | Implemented / Validated; no real case exists | Two entries appended to `BENCHMARK_STRATA` in `src/benchmark/types.ts`; `STRATA-DRIFT` in `verifyRunRecord` | `tests/unit/benchmark-adversarial-strata.test.ts`, `tests/unit/benchmark-report-compatibility.test.ts` |
 
+### v0.9 additions (on a branch, not merged; ADR-030 to ADR-036 unaccepted)
+
+| Capability | Status | Implementation | Verification |
+|---|---|---|---|
+| Crawler-policy check from supplied files | Implemented / Validated on supplied text only | robots.txt per RFC 9309, sitemap reading, dated crawler list; `src/website/robots.ts`, `sitemap.ts`, `crawlers.ts`, `sitePolicy.ts`, migration 012 | `tests/unit/website-*.test.ts` for each module, `tests/integration/site-policy-workflows.test.ts` |
+| Citation to source | Implemented / Validated | A person records which source a cited page is; `src/core/citationSources.ts`, migration 013 | `tests/unit/citation-sources.test.ts`, `tests/integration/citation-source-workflows.test.ts` |
+| Disputes and appeals | Implemented / Validated | Append-only review events for six kinds of record; a contested achievement cannot be approved or exported; `src/core/disputes.ts`, migration 014 | `tests/unit/disputes.test.ts`, `tests/integration/dispute-workflows.test.ts` |
+| Later looks at a source | Implemented / Validated | Append-only checks, a review-due list, a notice on claims; `src/core/sourceReview.ts`, migration 015 | `tests/unit/source-review.test.ts`, `tests/integration/source-review-workflows.test.ts` |
+| Possible duplicate sources | Implemented / Validated; advisory | Same address or long identical excerpt; `src/core/duplicateSources.ts` | `tests/unit/duplicate-sources.test.ts` |
+| Report template v5 and redacted sharing | Implemented / Validated | Disputes, cited pages and crawler policy in reports; a copy with chosen text withheld; `src/reporting/redaction.ts`, `src/app/routes/reportShare.ts` | `tests/unit/report-redaction.test.ts`, `tests/integration/report-share-workflows.test.ts` |
+| Change over time | Implemented / Validated | Comparable runs side by side; `src/core/runSeries.ts`, `src/app/routes/trends.ts` | `tests/unit/run-series.test.ts`, `tests/integration/trend-workflows.test.ts` |
+| Repeat a run; capture file | Implemented / Validated | `src/app/captureTemplate.ts`, `src/app/views/runComparability.ts` | `tests/integration/run-repeat-workflows.test.ts` |
+| Search | Implemented / Validated | Fifteen kinds of current record; `src/core/textSearch.ts`, `src/persistence/repositories/search.ts` | `tests/unit/text-search.test.ts`, `tests/integration/search-workflows.test.ts` |
+| Complete activity log | Implemented / Validated | Pages, a filter, and every event in the project export | `tests/integration/activity-paging.test.ts` |
+| One writer per benchmark output | Implemented / Validated | `scripts/output-lock.ts` | `tests/integration/benchmark-output-lock.test.ts` |
+| Reviewer agreement and collection plan | Implemented / Validated on fixtures; no real corpus exists | `src/benchmark/agreement.ts`, `src/benchmark/collection.ts` | `tests/unit/benchmark-agreement.test.ts`, `tests/integration/benchmark-planning-cli.test.ts` |
+| Narrow screens, contrast, keyboard | Implemented / Checked in Chromium | `src/app/assets/app.css`, scrolling boxes that take focus | `tests/unit/theme-contrast.test.ts`, `tests/helpers/dom-a11y.ts` |
+
 ## 2. Product requirement mapping
 
 | Requirement | Status | Notes |
@@ -161,11 +179,11 @@ This matrix records what is actually implemented and verified in this repository
 | FR-007: evidence relations | Implemented | Supports, contradicts, qualifies, contextualizes, does not address, unavailable. |
 | FR-008: preserve contradictions and unknowns | Implemented | Coexisting active relations; rule and report preserve both; unknown states explicit. |
 | FR-009: source-linked verdict rationale | Implemented | Every relationship has a reviewer rationale; reports link evidence rows and assessment rationale. |
-| FR-010: human correction/adjudication with audit | Partial | Supersession, append-only assessments, audit events, and disputes exist. A dedicated review-event object and reviewer identity authentication do not. |
+| FR-010: human correction/adjudication with audit | Partial | Supersession, append-only assessments, audit events, and dispute review events with appeal exist. Reviewer identity authentication does not. |
 | FR-011: generate achievement page/metadata | Partial | Local structured achievement revisions, preview, and downloadable HTML/JSON-LD after approval exist. No publication, CMS, canonical URL, sitemap, or remote write is implemented. |
 | FR-012: copy/paste, CMS, API integration | Not implemented | No publication path. |
 | FR-013: structured data/visible content consistency | Partial | Achievement exports generate JSON-LD from the same view as the visible page and refuse mismatched output; there is no remote page publication. |
-| FR-014: crawler access checks | Partial | In-document robots meta only; no live crawler/robots.txt check. |
+| FR-014: crawler access checks | Partial | In-document robots meta, and robots.txt and sitemap text the operator supplies; nothing is fetched. |
 | FR-015: never claim caching/indexing without evidence | Implemented | All network/index/cache states are unavailable and disclosed. |
 | FR-016: provider adapters | Not implemented | Intentionally prohibited in this milestone; no fake adapters. |
 | FR-017: store model/API/tools/locale/timestamp | Partial | Run/observation records model/interface labels, grounding mode, locale, region, capture time, and conditions. API version and verified model identity are not available. |
@@ -227,25 +245,26 @@ The broader Product Requirements acceptance criterion that includes “run at le
 | ADR-027 review provenance and corpus releases | Implemented and merged as v0.7, **Proposed** — awaiting owner review | `tests/unit/benchmark-release.test.ts`, `tests/integration/benchmark-review-lifecycle.test.ts`, `tests/integration/benchmark-batch-cli.test.ts` |
 | ADR-028 release-bound execution and artifact I/O | Implemented and merged as v0.8, **Proposed** — awaiting owner review | `tests/integration/benchmark-execution-lifecycle.test.ts`, `tests/unit/benchmark-verify-record.test.ts`, `tests/unit/benchmark-artifact-io.test.ts` |
 | ADR-029 adversarial benchmark strata | Implemented on a branch, **Proposed** — awaiting owner review | `tests/unit/benchmark-adversarial-strata.test.ts` |
+| ADR-030 to ADR-036, local core v0.9 | Implemented on a branch, **Proposed** — awaiting owner review | See the v0.9 table above |
 
 The ADRs remain **Proposed** in the index pending owner review; implementation does not equal owner acceptance.
 
 ## 6. Explicitly not implemented
 
 - LLM/provider/search integrations, credentials, cost accounting, or live tests.
-- Remote URL fetching, crawling, robots.txt/sitemap retrieval, link health checks, or rendered-page analysis.
+- Remote URL fetching, crawling, retrieval of robots.txt or sitemaps (supplied text is checked), link health checks, or rendered-page analysis.
 - Public achievement pages or URLs, remote JSON-LD publication, sitemap generation, CMS/API publication, or remote rollback (local approved HTML/JSON-LD export exists).
 - User accounts, authentication, tenant isolation, roles, OAuth, billing, quotas, analytics, or scheduled jobs.
 - Benchmark/gold-set validation, calibration, confidence intervals, or composite scoring.
-- Separate citation-resolution, review-event, remediation-status, or retention tables. Achievement revisions, links and approvals are implemented.
+- Retention tables.
 - Email/notifications, attachments beyond HTML audit uploads, or PDF parsing.
 
 ## 7. Next steps
 
-1. Owner review and acceptance or modification of ADRs 008–029. ADR-018 through ADR-024 and the new ADR-026, ADR-027 and ADR-028 are still **Proposed**, and v0.4–v0.8 did not change that; implementation is not approval.
+1. Owner review and acceptance or modification of ADRs 008–036. ADR-018 through ADR-024 and the new ADR-026, ADR-027 and ADR-028 are still **Proposed**, and v0.4–v0.8 did not change that; implementation is not approval.
 2. Use the v0.6 review workflow (ADR-026) to recruit real reviewed benchmark cases: issue blinded packets, collect at least two independent operator-asserted reviewers per high-impact subject, merge the submissions, and record observed disagreement and human adjudication. Until that material exists no accuracy figure can be stated, and the harness and the audit will both keep saying so.
 3. Owner decision on ADR-025: `evidence-aggregation-v2` is implemented and tested behind the versioned entry point, but `evidence-aggregation-v1` remains the default, so material recorded under two identifiers, or as `RELATED`, still counts twice in live reports until the owner accepts the ADR and flips `EVIDENCE_RULE_VERSION`. ADR-025 also describes verdict changes the implemented rule cannot produce; see [Project State and Handoff §7](PROJECT_STATE_AND_HANDOFF.md) before deciding.
-4. Add screen-reader, mobile and cross-browser testing. `npm run verify:workflow` is now executed by CI on Node 24 across Ubuntu, Windows and macOS (see the session reports for the per-job results), so the remaining gap is assistive-technology and browser checking, which no automated job here performs.
+4. Add screen-reader, real-phone and Safari/Firefox testing; Chromium was checked in v0.9. `npm run verify:workflow` is now executed by CI on Node 24 across Ubuntu, Windows and macOS (see the session reports for the per-job results), so the remaining gap is assistive-technology and browser checking, which no automated job here performs.
 5. Implement retention/deletion policy and backup guidance beyond the local copy procedure.
 6. If provider or remote website work is authorized, add capability declarations, terms review, SSRF/network isolation, and live validation under new ADRs.
 7. Review the local achievement workflow and decide whether a future publication milestone is authorized; publication requires a new ADR, destination control, rollback, and correction/dispute handling.
