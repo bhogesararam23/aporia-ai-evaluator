@@ -620,6 +620,21 @@ function buildLimitations(
       'Website audits inspected only the supplied HTML bytes. HTTP status, robots.txt, sitemaps, TLS, live link health, indexing, caching, rendered content, and provider citations were not tested.',
     );
   }
+  if ((input.sitePolicyAudits ?? []).length > 0) {
+    limitations.push(
+      'Crawler-policy checks read only the robots.txt and sitemap text the operator supplied. They show what crawlers are asked to do, not what any crawler does, and the live files may differ.',
+    );
+  }
+  if ((input.disputes ?? []).some((dispute) => dispute.unresolved)) {
+    limitations.push(
+      'Some records in this project are under an unresolved challenge. The figures and conclusions here do not take the challenge into account.',
+    );
+  }
+  if ((input.citedPages ?? []).some((page) => page.linkedCitations < page.citations)) {
+    limitations.push(
+      'Some cited pages are not linked to a recorded source, so nobody has recorded what those pages are.',
+    );
+  }
   if (
     claims.some((claim) =>
       claim.propositions.some((p) => p.primaryConclusion.status === 'NOT_ASSESSED'),
@@ -817,6 +832,7 @@ export function buildReportSnapshot(input: ReportBuildInput): ReportSnapshot {
     new Map(
       input.websiteAudits
         .flatMap((audit) => audit.unavailableChecks)
+        .concat((input.sitePolicyAudits ?? []).flatMap((audit) => audit.unavailableChecks))
         .map((check) => [check.code, check] as const),
     ).values(),
   );
@@ -870,6 +886,9 @@ export function buildReportSnapshot(input: ReportBuildInput): ReportSnapshot {
     websiteAudits: input.websiteAudits,
     remediation,
     ...(findings === undefined ? {} : { findings }),
+    ...(input.disputes === undefined ? {} : { disputes: input.disputes }),
+    ...(input.sitePolicyAudits === undefined ? {} : { sitePolicyAudits: input.sitePolicyAudits }),
+    ...(input.citedPages === undefined ? {} : { citedPages: input.citedPages }),
     limitations,
     unavailableChecks,
     audit: input.audit,

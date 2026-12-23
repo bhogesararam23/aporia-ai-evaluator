@@ -19,7 +19,12 @@ import {
   currentClaimLabels,
   listAnswerClaimsForObservations,
 } from '../persistence/repositories/answerClaims.ts';
-import { listCitationSourceLinks } from '../persistence/repositories/citationSources.ts';
+import { groupCitations } from '../core/citationSources.ts';
+import { isUnresolvedDispute } from '../core/disputes.ts';
+import {
+  listCitationSourceLinks,
+  listProjectCitations,
+} from '../persistence/repositories/citationSources.ts';
 import { listDisputes } from '../persistence/repositories/disputes.ts';
 import { exportSitePolicyAudits } from '../persistence/repositories/sitePolicyAudits.ts';
 import { getWebsiteAudit, listWebsiteAudits } from '../persistence/repositories/websiteAudits.ts';
@@ -30,6 +35,9 @@ import { buildReportSnapshot } from '../reporting/snapshot.ts';
 import type {
   ReportBuildInput,
   ReportClaimInput,
+  ReportCitedPageInput,
+  ReportDisputeInput,
+  ReportSitePolicyInput,
   ReportFindingInput,
   ReportQuerySetInput,
   ReportRunInput,
@@ -386,6 +394,67 @@ function mapTrackedFindings(db: DatabaseSync, projectId: string): ReportFindingI
   }));
 }
 
+function mapDisputes(db: DatabaseSync, projectId: string): ReportDisputeInput[] {
+  return listDisputes(db, projectId)
+    .slice()
+    .reverse()
+    .map((dispute) => {
+      const latest = dispute.events.at(-1);
+      return {
+        referenceNumber: dispute.referenceNumber,
+        subjectType: dispute.subjectType,
+        subjectId: dispute.subjectId,
+        subjectLabel: dispute.subjectLabel,
+        challengedStatement: dispute.challengedStatement,
+        status: dispute.status,
+        unresolved: isUnresolvedDispute(dispute.status),
+        receivedAt: dispute.receivedAt,
+        latestRationale: latest?.rationale ?? null,
+        latestAt: latest?.createdAt ?? dispute.createdAt,
+      };
+    });
+}
+
+function mapSitePolicies(db: DatabaseSync, projectId: string): ReportSitePolicyInput[] {
+  return exportSitePolicyAudits(db, projectId).map((audit) => {
+    const analysis = record(audit.analysis);
+    const list = (key: string): readonly unknown[] => {
+      const value = analysis[key];
+      return Array.isArray(value) ? (value as unknown[]) : [];
+    };
+    return {
+      id: audit.id,
+      label: audit.label,
+      siteUrl: audit.siteUrl,
+      auditedAt: audit.auditedAt,
+      methodologyVersion: audit.methodologyVersion,
+      hasRobots: audit.robotsText !== null,
+      hasSitemap: audit.sitemapText !== null,
+      findings: mapFindings(list('findings')),
+      unavailableChecks: mapUnavailableChecks(list('unavailableChecks')),
+    };
+  });
+}
+
+/** Only finalized runs, because those are the runs whose figures the report carries. */
+function mapCitedPages(db: DatabaseSync, projectId: string): ReportCitedPageInput[] {
+  const citations = listProjectCitations(db, projectId).filter(
+    (citation) => citation.runStatus === 'FINALIZED',
+  );
+  return groupCitations(citations).map((page) => ({
+    identity: page.identity,
+    citations: page.citations.length,
+    linkedCitations: page.citations.filter((citation) => citation.linkId !== null).length,
+    sourceTitles: [
+      ...new Set(
+        page.citations.flatMap((citation) =>
+          citation.sourceTitle === null ? [] : [citation.sourceTitle],
+        ),
+      ),
+    ].sort(),
+  }));
+}
+
 function buildSource(
   db: DatabaseSync,
   projectId: string,
@@ -437,6 +506,9 @@ function buildSource(
     runs: mapRuns(db, projectId),
     websiteAudits: mapAudits(db, projectId),
     findings: mapTrackedFindings(db, projectId),
+    disputes: mapDisputes(db, projectId),
+    sitePolicyAudits: mapSitePolicies(db, projectId),
+    citedPages: mapCitedPages(db, projectId),
     audit: {
       eventCount: countAuditEvents(db, projectId),
       lastEventAt: auditEvents[0]?.createdAt ?? null,

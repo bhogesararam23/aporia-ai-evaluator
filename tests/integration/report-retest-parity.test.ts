@@ -208,9 +208,9 @@ function seedStatements(db: DatabaseSync, observationId: string, tail: string): 
 function seededUpgradedDatabase(): DatabaseSync {
   const db = openDatabase(':memory:');
   const all = loadMigrations(MIGRATIONS);
-  assert.equal(
-    all.length,
-    11,
+  assert.deepEqual(
+    all.slice(0, 9).map((migration) => migration.version),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9],
     'this fixture upgrades a v0.3 database, so the first nine migrations must come first',
   );
   runMigrations(db, all.slice(0, 9));

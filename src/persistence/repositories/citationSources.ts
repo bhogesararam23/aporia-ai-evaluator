@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { CitationLinkBasis } from '../../core/citationSources.ts';
+import type { RunStatus } from '../../core/vocabulary.ts';
 import { AppError } from '../../errors.ts';
 import { appendAuditEvent } from '../audit.ts';
 import { withTransaction } from '../db.ts';
@@ -27,6 +28,7 @@ export interface ProjectCitation {
   readonly targetOwned: boolean;
   readonly runId: string;
   readonly runName: string;
+  readonly runStatus: RunStatus;
   readonly providerLabel: string;
   readonly observationId: string;
   readonly queryText: string;
@@ -65,7 +67,7 @@ function mapLink(row: Row): CitationSourceLink {
 export function listProjectCitations(db: DatabaseSync, projectId: string): ProjectCitation[] {
   return db
     .prepare(
-      `SELECT c.id, c.url, c.title, c.target_owned, r.id AS run_id, r.name AS run_name,
+      `SELECT c.id, c.url, c.title, c.target_owned, r.id AS run_id, r.name AS run_name, r.status AS run_status,
          r.provider_label, o.id AS observation_id, o.query_text_snapshot, o.captured_at,
          l.id AS link_id, l.source_id, s.title AS source_title
        FROM citations c
@@ -85,6 +87,7 @@ export function listProjectCitations(db: DatabaseSync, projectId: string): Proje
       targetOwned: numberValue(row, 'target_owned') === 1,
       runId: stringValue(row, 'run_id'),
       runName: stringValue(row, 'run_name'),
+      runStatus: stringValue(row, 'run_status') as RunStatus,
       providerLabel: stringValue(row, 'provider_label'),
       observationId: stringValue(row, 'observation_id'),
       queryText: stringValue(row, 'query_text_snapshot'),
