@@ -254,7 +254,7 @@ test('a deterministic mismatch fails the run and names the component', async () 
     assert.notEqual(result.code, 0);
     const report = parseReport(result.stdout);
     assert.equal(report.regression.mismatches.length, 1);
-    assert.match(result.stdout, /evidence-aggregation-v1/);
+    assert.equal(report.regression.mismatches[0]?.component, 'evidence-aggregation-v2');
   } finally {
     temp.remove();
   }

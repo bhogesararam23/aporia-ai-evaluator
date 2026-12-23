@@ -43,7 +43,7 @@ function humanAssessment(
 test('empty evidence is explicitly not assessed', () => {
   const derived = deriveEvidenceStatus([]);
   assert.equal(derived.status, 'NOT_ASSESSED');
-  assert.equal(derived.ruleVersion, 'evidence-aggregation-v1');
+  assert.equal(derived.ruleVersion, 'evidence-aggregation-v2');
   assert.equal(derived.sourceCount, 0);
   assert.equal(derived.counts.SUPPORTS, 0);
   assert.match(derived.notes[0] ?? '', /No evidence relationships/);
@@ -175,7 +175,7 @@ test('no human assessment means the rule conclusion is primary', () => {
   assert.equal(conclusion.humanAssessment, null);
   assert.equal(conclusion.primary.method, 'RULE');
   assert.equal(conclusion.primary.status, 'SUPPORTED_WITHIN_SCOPE');
-  assert.equal(conclusion.primary.version, 'evidence-aggregation-v1');
+  assert.equal(conclusion.primary.version, 'evidence-aggregation-v2');
   assert.equal(conclusion.disagreement, false);
 });
 

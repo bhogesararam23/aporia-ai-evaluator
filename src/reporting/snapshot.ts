@@ -872,8 +872,7 @@ export function buildReportSnapshot(input: ReportBuildInput): ReportSnapshot {
     },
     methodology: {
       answerSource: 'Manual capture only (ADR-010); no provider integration is implemented.',
-      evidenceAggregation:
-        'evidence-aggregation-v1 precedence over human-recorded evidence relationships; explicit human conclusions are retained separately.',
+      evidenceAggregation: `${EVIDENCE_RULE_VERSION} precedence over human-recorded evidence relationships; explicit human conclusions are retained separately.`,
       metricDefinitionsVersion: METRICS_VERSION,
       websiteAuditVersions,
       querySetVersions,

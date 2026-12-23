@@ -26,6 +26,7 @@ import {
 import {
   deriveEvidenceStatus,
   resolvePropositionConclusion,
+  underlyingSourceIdentity,
   type RecordedPropositionAssessment,
 } from '../../core/evidence.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
@@ -370,9 +371,22 @@ function evidenceDisplay(
       )
       .map((row) => row.source.id),
   );
+  // The rule already counts a shared address once and a source marked as related not at all.
+  const countedTwice = (left: string, right: string): boolean => {
+    const pair = [duplicates.sources.get(left), duplicates.sources.get(right)];
+    const [first, second] = pair.map((source) =>
+      source === undefined || source.independence === 'RELATED'
+        ? null
+        : underlyingSourceIdentity({ sourceId: source.id, canonicalUri: source.canonicalUri }),
+    );
+    return first !== null && second !== null && first !== second;
+  };
   const twins = [...supporting].flatMap((sourceId) => {
     const others = (duplicates.found.get(sourceId) ?? []).filter(
-      (entry) => supporting.has(entry.sourceId) && sourceId < entry.sourceId,
+      (entry) =>
+        supporting.has(entry.sourceId) &&
+        sourceId < entry.sourceId &&
+        countedTwice(sourceId, entry.sourceId),
     );
     return others.length === 0 ? [] : [{ sourceId, others }];
   });

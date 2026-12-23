@@ -274,7 +274,7 @@ test('a deliberate mismatch is reported as a regression candidate with its compo
   const rows = regressionResults([benchmarkCase]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0]?.matched, false);
-  assert.equal(rows[0]?.component, 'evidence-aggregation-v1');
+  assert.equal(rows[0]?.component, 'evidence-aggregation-v2');
   assert.equal(rows[0]?.produced, 'SUPPORTED_WITHIN_SCOPE');
 });
 

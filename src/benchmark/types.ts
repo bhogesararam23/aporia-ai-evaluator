@@ -441,8 +441,8 @@ export interface RegressionResultRow {
  * corroboration count** for each, so a reader can see a rule change move the corroborating-source
  * figure even where the verdict label is unchanged. `statusMatched` compares the produced verdict to
  * the case's gold label; `corroborationCollapsed` is true where v2 counts fewer underlying sources
- * than v1. A v1/v2 disagreement is a methodology signal, not a code regression — v2 is only a
- * proposal (ADR-025) and the product default stays v1.
+ * than v1. A v1/v2 disagreement is a methodology signal, not a code regression. v2 is the
+ * rule in force since ADR-025 was accepted in part.
  */
 export interface EvidenceRuleRow {
   readonly caseId: string;

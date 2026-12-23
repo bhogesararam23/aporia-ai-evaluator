@@ -1,17 +1,16 @@
 export const METHODOLOGY_VERSION = 'methodology-2026-10-28';
-export const EVIDENCE_RULE_VERSION = 'evidence-aggregation-v1';
+/** Counted every recorded source once. Kept to read and re-derive what earlier reports stored. */
+export const EVIDENCE_RULE_VERSION_V1 = 'evidence-aggregation-v1';
 /**
- * `evidence-aggregation-v2` (ADR-025, proposed): corroboration is counted by underlying source with
- * independence as the gate, so a supporting record the reviewer marked `RELATED` or syndicated no
- * longer reads as a second independent source. The status precedence is deliberately unchanged; only
- * the corroborating-source figure moves. It is implemented and tested here but is **not** the
- * application default — `EVIDENCE_RULE_VERSION` stays `v1` until the owner accepts ADR-025, because
- * the figure travels in report snapshots and changing it rewrites what new reports claim.
+ * Counts underlying sources (ADR-025): records sharing one address count once, and a source the reviewer marked
+ * `RELATED` adds nothing. Verdict labels are the same under both versions; only the count and its wording differ.
  */
 export const EVIDENCE_RULE_VERSION_V2 = 'evidence-aggregation-v2';
+/** The rule new reports use. */
+export const EVIDENCE_RULE_VERSION = EVIDENCE_RULE_VERSION_V2;
 /** Every evidence rule version this build can compute. A stored snapshot is never recomputed. */
 export const KNOWN_EVIDENCE_RULE_VERSIONS = [
-  EVIDENCE_RULE_VERSION,
+  EVIDENCE_RULE_VERSION_V1,
   EVIDENCE_RULE_VERSION_V2,
 ] as const;
 export const METRICS_VERSION = 'metrics-v4';

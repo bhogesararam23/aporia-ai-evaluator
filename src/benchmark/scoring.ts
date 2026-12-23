@@ -20,6 +20,7 @@ import type {
   LabelScoreRow,
   RegressionResultRow,
 } from './types.ts';
+import { EVIDENCE_RULE_VERSION } from '../core/versions.ts';
 import { BENCHMARK_DIMENSION_LABELS } from './types.ts';
 import { compareStrings, resolveSettlingAdjudication, reviewerIdentity } from './provenance.ts';
 import { buildReviewerPacket } from './review.ts';
@@ -213,7 +214,7 @@ export function regressionRows(
 function componentOf(dimension: BenchmarkDimension): string {
   switch (dimension) {
     case 'EVIDENCE_SUPPORT':
-      return 'evidence-aggregation-v1';
+      return EVIDENCE_RULE_VERSION;
     case 'ANSWER_FIDELITY':
       return 'claim-level fidelity assessment';
     case 'CITATION_SUPPORT':

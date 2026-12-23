@@ -188,9 +188,8 @@ function sourcePage(
               <h2>Possibly the same source</h2>
               ${duplicateList(projectId, duplicates.sources, twins)}
               <p class="small">
-                If they are one source, their evidence should count once. Aporia changes nothing by
-                itself; record the evidence under one of them and change the relationship of the
-                other.
+                Records with the same address already count once. If two others are one source,
+                record the evidence under one of them and supersede the relationship of the other.
               </p>
             </section>
           `

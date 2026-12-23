@@ -1,8 +1,8 @@
 /**
  * Sources that may be one source recorded twice.
  *
- * The evidence rule counts recorded sources. Two records of one article then look like two sources agreeing. This only
- * points out the possibility to the person reviewing: it merges nothing and changes no conclusion, because two pages can
+ * The evidence rule recognises one source by its address alone. The same article under two addresses still looks like two
+ * sources agreeing. This only points out the possibility to the person reviewing: it merges nothing and changes no conclusion, because two pages can
  * share a sentence for good reasons.
  */
 import { citationIdentity } from './citationSources.ts';

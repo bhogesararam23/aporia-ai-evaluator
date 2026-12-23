@@ -31,22 +31,39 @@ function relationship(
  * status precedence is deliberately unchanged. These tests are written to fail against `v1`.
  */
 
-test('the application default rule version stays evidence-aggregation-v1 (owner-gated)', () => {
-  assert.equal(EVIDENCE_RULE_VERSION, 'evidence-aggregation-v1');
-  assert.equal(EVIDENCE_RULE_VERSION_V2, 'evidence-aggregation-v2');
+test('new conclusions use v2, and v1 stays available for what earlier reports stored', () => {
+  assert.equal(EVIDENCE_RULE_VERSION, EVIDENCE_RULE_VERSION_V2);
   assert.deepEqual(
     [...KNOWN_EVIDENCE_RULE_VERSIONS],
     ['evidence-aggregation-v1', 'evidence-aggregation-v2'],
   );
-  // Calling with no version must be byte-identical to calling with v1: nothing about the default moves.
   const relatedPair = [
     relationship('r1', 'SUPPORTS', 's1', 'INDEPENDENT_SOURCE', 'INDEPENDENT'),
     relationship('r2', 'SUPPORTS', 's2', 'INDEPENDENT_SOURCE', 'RELATED'),
   ];
-  const defaulted = deriveEvidenceStatus(relatedPair);
-  const explicitV1 = deriveEvidenceStatus(relatedPair, 'evidence-aggregation-v1');
-  assert.deepEqual(defaulted, explicitV1);
-  assert.equal(defaulted.ruleVersion, 'evidence-aggregation-v1');
+  assert.deepEqual(
+    deriveEvidenceStatus(relatedPair),
+    deriveEvidenceStatus(relatedPair, EVIDENCE_RULE_VERSION_V2),
+  );
+});
+
+test('support from related sources alone keeps its label and says what it rests on', () => {
+  const only = deriveEvidenceStatus([
+    relationship('r1', 'SUPPORTS', 's1', 'INDEPENDENT_SOURCE', 'RELATED'),
+  ]);
+  assert.equal(only.status, 'SUPPORTED_WITHIN_SCOPE');
+  assert.equal(only.rationale, '1 supporting relationship, only from sources marked as related.');
+  assert.ok(only.notes.some((note) => /every supporting source is marked as related/.test(note)));
+});
+
+test('sources of unknown or self-published origin are counted but never called independent', () => {
+  const derived = deriveEvidenceStatus([
+    relationship('r1', 'SUPPORTS', 's1', 'INDEPENDENT_SOURCE', 'UNKNOWN'),
+    relationship('r2', 'SUPPORTS', 's2', 'SELF_PUBLISHED', 'SELF_PUBLISHED'),
+    relationship('r3', 'SUPPORTS', 's3', 'INDEPENDENT_SOURCE', 'RELATED'),
+  ]);
+  assert.ok(derived.notes.some((note) => /3 distinct sources recorded, 2 counted/.test(note)));
+  assert.ok(!derived.notes.some((note) => /\d independent source/.test(note)));
 });
 
 test('v1 counts a related/syndicated copy as a second corroborating source', () => {
@@ -75,7 +92,7 @@ test('v2 does not let a related/syndicated copy add a corroborating source', () 
   assert.equal(derived.supportingSourceCount, 1);
   assert.equal(derived.apparentCorroboratingSourceCount, 2);
   assert.ok(
-    derived.notes.some((note) => /related or syndicated/i.test(note)),
+    derived.notes.some((note) => /marked as related is not counted/.test(note)),
     'the collapse of a related record must be disclosed, not silent',
   );
 });
@@ -225,7 +242,7 @@ test('v2 collapses two source records that share one canonical URI into a single
   assert.equal(v2.apparentCorroboratingSourceCount, 2);
   assert.equal(v2.status, 'SUPPORTED_WITHIN_SCOPE');
   assert.ok(
-    v2.notes.some((note) => /same underlying source|canonical/i.test(note)),
+    v2.notes.some((note) => /same address count once/.test(note)),
     'the shared-canonical collapse must be disclosed',
   );
 });

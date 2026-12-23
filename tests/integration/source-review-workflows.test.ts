@@ -63,31 +63,37 @@ test('the list can be narrowed to sources due another look', async () => {
   });
 });
 
-test('one article recorded twice is pointed out where it would count twice', async () => {
+test('one article under two addresses is pointed out where it would count twice', async () => {
   await withProjectServer(async ({ server, projectId, base, open }) => {
     const { claimId, propositionId } = insertClaimWithProposition(server.db, { projectId });
-    const first = seedSource(server.db, projectId, 'Announcement', 'https://a.example/post');
-    const second = seedSource(
-      server.db,
-      projectId,
-      'Same announcement',
-      'https://a.example/post#x',
-    );
-    const other = seedSource(server.db, projectId, 'Unrelated', 'https://b.example/');
-    insertEvidenceWithRelation(server.db, { projectId, propositionId, sourceId: first });
-    const relation = { projectId, propositionId, evidenceId: 'evd_2', relationshipId: 'rel_2' };
-    insertEvidenceWithRelation(server.db, { ...relation, sourceId: other, excerpt: 'Short.' });
-    assert.doesNotMatch(await open(`${base}/claims/${claimId}`), /counted twice/);
+    let next = 1;
+    const support = (title: string, uri: string, excerpt: string): string => {
+      const sourceId = seedSource(server.db, projectId, title, uri);
+      next += 1;
+      insertEvidenceWithRelation(server.db, {
+        projectId,
+        propositionId,
+        sourceId,
+        excerpt,
+        evidenceId: `evd_${String(next)}`,
+        relationshipId: `rel_${String(next)}`,
+      });
+      return sourceId;
+    };
+    const text = 'The release archive for version 1.0 contains the described feature.';
+    const first = support('Announcement', 'https://a.example/post', text);
+    const other = support('Unrelated', 'https://b.example/', 'Short.');
+    // The rule already counts one address once, so this needs no warning on the claim.
+    support('Same address', 'https://a.example/post#x', 'Another short one.');
+    const before = await open(`${base}/claims/${claimId}`);
+    assert.doesNotMatch(before, /counted twice/);
+    assert.match(before, /3 supporting relationships across 2 distinct\s+sources/);
+    assert.match(await open(`${base}/sources/${first}`), /has the same address/);
 
-    insertEvidenceWithRelation(server.db, {
-      ...relation,
-      evidenceId: 'evd_3',
-      relationshipId: 'rel_3',
-      sourceId: second,
-    });
+    support('Syndicated copy', 'https://c.example/copy', text);
     const claim = await open(`${base}/claims/${claimId}`);
     assert.match(claim, /One source may be counted twice here/);
-    assert.match(claim, /has the same address/);
+    assert.match(claim, /word-for-word identical excerpt/);
     assert.match(await open(`${base}/sources/${first}`), /Possibly the same source/);
     assert.doesNotMatch(await open(`${base}/sources/${other}`), /Possibly the same source/);
   });

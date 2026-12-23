@@ -1,7 +1,7 @@
 /**
  * Deterministic regression scoring (ADR-020).
  *
- * Aporia's evaluator contains exactly one automatic judgement: the `evidence-aggregation-v1` rule
+ * Aporia's evaluator contains exactly one automatic judgement: the `evidence-aggregation` rule
  * over relationships a human already recorded. Everything else — statement fidelity, citation
  * support, and attribution — is a human assessment that the software stores and counts but never
  * makes. So the regression section can only detect a software change in the deterministic rule and
@@ -19,7 +19,7 @@ import {
   type SourceType,
 } from '../core/vocabulary.ts';
 import { deriveEvidenceStatus, type EvidenceRelationshipRecord } from '../core/evidence.ts';
-import { EVIDENCE_RULE_VERSION, EVIDENCE_RULE_VERSION_V2 } from '../core/versions.ts';
+import { EVIDENCE_RULE_VERSION, KNOWN_EVIDENCE_RULE_VERSIONS } from '../core/versions.ts';
 import { computeRunMetrics, type ObservationInput, type QueryInput } from '../core/metrics.ts';
 import { permittedPropositionRelations } from '../core/claimEligibility.ts';
 import type {
@@ -45,7 +45,7 @@ const SOURCE_TYPE_SET = new Set<string>(SOURCE_TYPES);
 const INDEPENDENCE_SET = new Set<string>(SOURCE_INDEPENDENCE);
 
 /**
- * The `evidence-aggregation-v1` input for one proposition, plus anything the case recorded that the
+ * The `evidence-aggregation` input for one proposition, plus anything the case recorded that the
  * rule cannot read.
  *
  * `unusable` is returned rather than swallowed. Under the v1 contract the scorer silently dropped an
@@ -126,8 +126,8 @@ export function produceDeterministicLabels(benchmarkCase: BenchmarkCase): Map<st
  * **and** the corroborating-source count for each. Where the case carries an EVIDENCE_SUPPORT gold
  * label for that proposition, `statusMatched` says whether each rule reproduced it; a v1/v2
  * disagreement, or a differing corroboration count, is then visible as itself rather than hidden
- * behind a single number. It changes no product behaviour: the application's default rule is still
- * whatever `EVIDENCE_RULE_VERSION` says, and `v2` remains the ADR-025 proposal.
+ * behind a single number. The application uses `EVIDENCE_RULE_VERSION`;
+ * the other version is scored for comparison only.
  */
 export function evidenceRuleRegressions(cases: readonly BenchmarkCase[]): EvidenceRuleRow[] {
   const rows: EvidenceRuleRow[] = [];
@@ -141,7 +141,7 @@ export function evidenceRuleRegressions(cases: readonly BenchmarkCase[]): Eviden
         (expected) =>
           expected.dimension === 'EVIDENCE_SUPPORT' && expected.subjectId === proposition.id,
       )?.label;
-      for (const ruleVersion of [EVIDENCE_RULE_VERSION, EVIDENCE_RULE_VERSION_V2]) {
+      for (const ruleVersion of KNOWN_EVIDENCE_RULE_VERSIONS) {
         const derived = deriveEvidenceStatus(mapped.relationships, ruleVersion);
         rows.push({
           caseId: benchmarkCase.id,
@@ -299,7 +299,7 @@ export function regressionResults(cases: readonly BenchmarkCase[]): RegressionRe
         expected: expected.label,
         produced: value ?? 'NOT_PRODUCED',
         matched: value === expected.label,
-        component: 'evidence-aggregation-v1',
+        component: EVIDENCE_RULE_VERSION,
       });
     }
   }

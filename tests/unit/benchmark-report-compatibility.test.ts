@@ -16,6 +16,7 @@ import test from 'node:test';
 
 import { fixtureCase, labelFor } from '../helpers/benchmark-fixtures.ts';
 import { BENCHMARK_DIMENSIONS, type BenchmarkCase } from '../../src/benchmark/types.ts';
+import { EVIDENCE_RULE_VERSION } from '../../src/core/versions.ts';
 import { validateBenchmarkCorpus } from '../../src/benchmark/validate.ts';
 import { regressionResults, unusableEvidenceRecords } from '../../src/benchmark/regression.ts';
 import {
@@ -150,7 +151,7 @@ test('the pinned corpus is genuinely exercised by the report it produces', () =>
  */
 const STRATA_ADDED_AFTER_V07 = ['FABRICATED_SOURCE', 'PROMPT_INJECTION_CONTENT'];
 
-test('benchmark-report-v2 bytes are unchanged since v0.7 apart from the strata added by ADR-029', () => {
+test('benchmark-report-v2 bytes are unchanged since v0.7 apart from added strata and rule versions', () => {
   const report = pinnedReport();
   const added = report.corpus.strataMissing.filter((entry) =>
     STRATA_ADDED_AFTER_V07.includes(entry.stratum),
@@ -159,8 +160,17 @@ test('benchmark-report-v2 bytes are unchanged since v0.7 apart from the strata a
     added.map((entry) => entry.stratum),
     STRATA_ADDED_AFTER_V07,
   );
+  // The report names the rule and the metrics in force. They changed since the pin; nothing else may.
+  const { regression } = report;
+  const component = 'evidence-aggregation-v1';
+  assert.equal(report.evidenceRuleVersion, EVIDENCE_RULE_VERSION);
   const text = serialiseBenchmarkReport({
     ...report,
+    evidenceRuleVersion: component,
+    regression: {
+      ...regression,
+      mismatches: regression.mismatches.map((row) => ({ ...row, component })),
+    },
     corpus: {
       ...report.corpus,
       strataMissing: report.corpus.strataMissing.filter(
