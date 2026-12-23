@@ -663,6 +663,22 @@ th.numeric {
   max-height: 28rem;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.source-lines {
+  padding-left: 3.5rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+
 details {
   border: 1px solid var(--border);
   border-radius: var(--radius);

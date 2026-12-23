@@ -9,6 +9,7 @@ import { runRoutes } from './runs.ts';
 import { answerClaimRoutes } from './answerClaims.ts';
 import { findingRoutes } from './findings.ts';
 import { auditRoutes } from './audits.ts';
+import { sitePolicyRoutes } from './sitePolicy.ts';
 import { reportRoutes } from './reports.ts';
 import { achievementRoutes } from './achievements.ts';
 
@@ -22,6 +23,7 @@ export const routes: RouteDefinition[] = [
   ...answerClaimRoutes,
   ...findingRoutes,
   ...auditRoutes,
+  ...sitePolicyRoutes,
   ...reportRoutes,
   ...achievementRoutes,
   ...staticRoutes,

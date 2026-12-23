@@ -87,6 +87,11 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/audits` | Parse and store local audit |
 | GET | `/projects/:projectId/audits/:auditId` | Audit findings, unavailable checks, metadata |
 | GET | `/projects/:projectId/audits/:auditId/export.json` | Audit JSON export; audits the export |
+| GET | `/projects/:projectId/crawler-policy` | Crawler-policy check list |
+| GET | `/projects/:projectId/crawler-policy/new` | Paste robots.txt and sitemap text; nothing is fetched |
+| POST | `/projects/:projectId/crawler-policy` | Analyse and store the supplied text; 422 preserves it |
+| GET | `/projects/:projectId/crawler-policy/:policyId` | Findings, per-crawler decisions with the deciding line, checks not performed |
+| GET | `/projects/:projectId/crawler-policy/:policyId/export.json` | Check JSON export; audits the export |
 | GET | `/projects/:projectId/reports` | Report list and generation form |
 | POST | `/projects/:projectId/reports` | Generate immutable project snapshot |
 | GET | `/projects/:projectId/reports/:reportId` | Readable snapshot report |
