@@ -26,6 +26,7 @@ import {
   listProjectCitations,
 } from '../persistence/repositories/citationSources.ts';
 import { listDisputes } from '../persistence/repositories/disputes.ts';
+import { listSourceChecks } from '../persistence/repositories/sourceChecks.ts';
 import { exportSitePolicyAudits } from '../persistence/repositories/sitePolicyAudits.ts';
 import { getWebsiteAudit, listWebsiteAudits } from '../persistence/repositories/websiteAudits.ts';
 import { listFindings } from '../persistence/repositories/findings.ts';
@@ -593,6 +594,7 @@ export function exportProject(
     // Additive in v0.9: an older reader ignores the key, and every v2 key keeps its meaning.
     citationSourceLinks: listCitationSourceLinks(db, projectId),
     disputes: listDisputes(db, projectId),
+    sourceChecks: listSourceChecks(db, projectId),
     sitePolicyAudits: exportSitePolicyAudits(db, projectId),
     reports,
     // v0.3 added remediation findings and retest comparisons, and the portable record was never

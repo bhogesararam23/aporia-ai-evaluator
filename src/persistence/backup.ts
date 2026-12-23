@@ -27,6 +27,7 @@ export const BACKUP_TABLES = [
   'claim_revisions',
   'propositions',
   'sources',
+  'source_checks',
   'evidence_items',
   'evidence_relationships',
   'query_sets',
