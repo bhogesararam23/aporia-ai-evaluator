@@ -574,6 +574,17 @@ export interface ReportCoverage {
   readonly runConfigurationsWithoutMetrics: number;
 }
 
+/** What was withheld from a shared copy. Never present on a stored report (ADR-033). */
+export interface ReportRedaction {
+  readonly version: string;
+  readonly withheld: readonly {
+    readonly category: string;
+    readonly label: string;
+    readonly fields: number;
+  }[];
+  readonly termReplacements: number;
+}
+
 export interface ReportSnapshot {
   readonly schemaVersion: string;
   readonly templateVersion: string;
@@ -619,6 +630,8 @@ export interface ReportSnapshot {
   readonly limitations: readonly string[];
   readonly unavailableChecks: readonly ReportUnavailableCheckInput[];
   readonly audit: ReportAuditInput;
+  /** Present only on a copy made for sharing. */
+  readonly redaction?: ReportRedaction;
 }
 
 export type { EvidenceRelationshipRecord };
