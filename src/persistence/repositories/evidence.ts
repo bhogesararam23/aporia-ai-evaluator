@@ -246,6 +246,20 @@ export function listProjectEvidence(db: DatabaseSync, projectId: string): Projec
     }));
 }
 
+/** Every recorded excerpt with the source it came from. */
+export function listSourceExcerpts(
+  db: DatabaseSync,
+  projectId: string,
+): { readonly sourceId: string; readonly excerpt: string }[] {
+  return db
+    .prepare('SELECT source_id, excerpt FROM evidence_items WHERE project_id = ? ORDER BY rowid')
+    .all(projectId)
+    .map((row) => ({
+      sourceId: stringValue(row, 'source_id'),
+      excerpt: stringValue(row, 'excerpt'),
+    }));
+}
+
 export function getSource(
   db: DatabaseSync,
   projectId: string,

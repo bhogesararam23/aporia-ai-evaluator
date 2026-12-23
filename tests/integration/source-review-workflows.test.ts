@@ -62,3 +62,33 @@ test('the list can be narrowed to sources due another look', async () => {
     assert.equal((await fetch(`${server.url}${base}/sources/src_none`)).status, 404);
   });
 });
+
+test('one article recorded twice is pointed out where it would count twice', async () => {
+  await withProjectServer(async ({ server, projectId, base, open }) => {
+    const { claimId, propositionId } = insertClaimWithProposition(server.db, { projectId });
+    const first = seedSource(server.db, projectId, 'Announcement', 'https://a.example/post');
+    const second = seedSource(
+      server.db,
+      projectId,
+      'Same announcement',
+      'https://a.example/post#x',
+    );
+    const other = seedSource(server.db, projectId, 'Unrelated', 'https://b.example/');
+    insertEvidenceWithRelation(server.db, { projectId, propositionId, sourceId: first });
+    const relation = { projectId, propositionId, evidenceId: 'evd_2', relationshipId: 'rel_2' };
+    insertEvidenceWithRelation(server.db, { ...relation, sourceId: other, excerpt: 'Short.' });
+    assert.doesNotMatch(await open(`${base}/claims/${claimId}`), /counted twice/);
+
+    insertEvidenceWithRelation(server.db, {
+      ...relation,
+      evidenceId: 'evd_3',
+      relationshipId: 'rel_3',
+      sourceId: second,
+    });
+    const claim = await open(`${base}/claims/${claimId}`);
+    assert.match(claim, /One source may be counted twice here/);
+    assert.match(claim, /has the same address/);
+    assert.match(await open(`${base}/sources/${first}`), /Possibly the same source/);
+    assert.doesNotMatch(await open(`${base}/sources/${other}`), /Possibly the same source/);
+  });
+});

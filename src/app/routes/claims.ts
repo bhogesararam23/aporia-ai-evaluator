@@ -31,6 +31,7 @@ import {
 import type { ValidationIssue } from '../../core/validation.ts';
 import { enumValue } from '../../core/validation.ts';
 import { listSubjectDisputes } from '../../persistence/repositories/disputes.ts';
+import { duplicateList, projectDuplicates } from '../views/sourceReview.ts';
 import { needsAttention } from '../../core/sourceReview.ts';
 import { latestSourceChecks } from '../../persistence/repositories/sourceChecks.ts';
 import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
@@ -354,7 +355,30 @@ function evidenceDisplay(
     return html`<p class="muted">No evidence relationships recorded.</p>`;
   }
   const checks = latestSourceChecks(context.deps.db, projectId);
+  const duplicates = projectDuplicates(context.deps.db, projectId);
+  const supporting = new Set(
+    rows
+      .filter(
+        (row) => row.relationship.supersededBy === null && row.relationship.relation === 'SUPPORTS',
+      )
+      .map((row) => row.source.id),
+  );
+  const twins = [...supporting].flatMap((sourceId) => {
+    const others = (duplicates.found.get(sourceId) ?? []).filter(
+      (entry) => supporting.has(entry.sourceId) && sourceId < entry.sourceId,
+    );
+    return others.length === 0 ? [] : [{ sourceId, others }];
+  });
   return html`
+    ${twins.map(
+      (entry) => html`
+        <div class="notice" role="note">
+          <strong>One source may be counted twice here.</strong>
+          Compared with “${duplicates.sources.get(entry.sourceId)?.title ?? entry.sourceId}”:
+          ${duplicateList(projectId, duplicates.sources, entry.others)}
+        </div>
+      `,
+    )}
     <div class="stack">
       <p class="small muted">
         These relationships and the derived status summarize what a reviewer recorded. They are not

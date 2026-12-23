@@ -52,7 +52,7 @@ import {
 import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
 import { html, type Html } from '../views/html.ts';
 import { layout, projectNav } from '../views/layout.ts';
-import { sourceCheckBadge } from '../views/sourceReview.ts';
+import { duplicateList, projectDuplicates, sourceCheckBadge } from '../views/sourceReview.ts';
 
 function requireSource(context: RequestContext): SourceRecord {
   const projectId = context.params['projectId'] ?? '';
@@ -156,6 +156,8 @@ function sourcePage(
   const uses = listSourceUses(db, projectId, source.id);
   const disputes = listSubjectDisputes(db, projectId, 'SOURCE', source.id);
   const latest = checks[0] ?? null;
+  const duplicates = projectDuplicates(db, projectId);
+  const twins = duplicates.found.get(source.id) ?? [];
   const standing = sourceStanding({
     retrievedAt: source.retrievedAt,
     latestCheck: latest,
@@ -177,6 +179,21 @@ function sourcePage(
             holds.
           </div>`
         : ''
+    }
+    ${
+      twins.length === 0
+        ? ''
+        : html`
+            <section class="card">
+              <h2>Possibly the same source</h2>
+              ${duplicateList(projectId, duplicates.sources, twins)}
+              <p class="small">
+                If they are one source, their evidence should count once. Aporia changes nothing by
+                itself; record the evidence under one of them and change the relationship of the
+                other.
+              </p>
+            </section>
+          `
     }
     <div class="grid">
       <section class="card">

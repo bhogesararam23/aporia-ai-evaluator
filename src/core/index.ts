@@ -10,3 +10,4 @@ export * from './disputes.ts';
 export * from './runSeries.ts';
 export * from './textSearch.ts';
 export * from './sourceReview.ts';
+export * from './duplicateSources.ts';
