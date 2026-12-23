@@ -41,6 +41,7 @@ ADRs are append-only decision records. Identifiers are sequential and never reus
 | [ADR-035](adrs/ADR-035-benchmark-output-lock-agreement-and-plan.md) | One writer per benchmark output, and two read-only planning reports | Proposed | 2026-12-23 | Exclusive lock, never taken over; an interrupted batch's journal is never overwritten; alpha and a collection plan as separate artifacts. |
 | [ADR-036](adrs/ADR-036-comparable-runs-over-time.md) | Show comparable runs side by side, without a trend figure | Proposed | 2026-12-23 | Groups by the existing comparison rule; repeats a run's conditions; points out possible duplicate sources without merging. |
 | [ADR-037](adrs/ADR-037-cited-source-not-found.md) | A cited source that nobody can find counts against citation support (`metrics-v5`) | Accepted by delegation | 2026-12-23 | A label for a source looked for and not found, with where the reviewer looked. Blocked or unreadable pages stay excluded. |
+| [ADR-038](adrs/ADR-038-benchmark-uses-statement-labels.md) | Benchmark cases use the labels the rubric teaches | Accepted by delegation | 2026-12-23 | The validator refused most labels in the rubric. Both now use the application's statement-level lists, and a test keeps them equal. |
 
 ## ADR lifecycle
 

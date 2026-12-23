@@ -33,7 +33,7 @@ import type {
   SubmissionAnnotation,
 } from './types.ts';
 import { contentHash } from './hashing.ts';
-import { benchmarkDimensionLabels } from './validate.ts';
+import { benchmarkDimensionLabels, refusedLabelReason } from './validate.ts';
 import { isoDateTime } from '../core/validation.ts';
 import {
   compareStrings,
@@ -289,7 +289,7 @@ export function mergeSubmission(
     annotatedKeys.add(key);
     if (!benchmarkDimensionLabels(annotation.dimension).includes(annotation.label)) {
       reasons.push(
-        `Annotation ${String(index)} label "${annotation.label}" is not valid for ${annotation.dimension}.`,
+        `Annotation ${String(index)}: ${refusedLabelReason(annotation.dimension, annotation.label)}`,
       );
     }
     if (typeof annotation.rationale !== 'string' || annotation.rationale.trim() === '') {
@@ -665,7 +665,7 @@ export function applyAdjudication(
       reasons.push('A RESOLVED adjudication must name the label it settled.');
     } else if (!benchmarkDimensionLabels(adjudication.dimension).includes(settledLabel)) {
       reasons.push(
-        `Adjudicated label "${settledLabel}" is not valid for ${adjudication.dimension}.`,
+        `Adjudicated label: ${refusedLabelReason(adjudication.dimension, settledLabel)}`,
       );
     }
   }

@@ -22,8 +22,8 @@ nothing.
 5. **A page that is blocked, moved, behind a login or unreadable is not "not found".** It stays `NOT_ASSESSABLE` or
    `METADATA_MISSING` and leaves the denominator, as rule 3 of `AGENTS.md` requires.
 6. **A citation linked to a recorded source cannot carry the label**, because somebody found it.
-7. **Whole-answer assessments and benchmark cases use their existing label**, "Not supported by cited material", with
-   the search described in the rationale. Their vocabularies and contracts do not change.
+7. **A whole-answer assessment uses its existing label**, "Not supported by cited material", with the search described
+   in the rationale. Benchmark cases use the new label (ADR-038).
 
 ## Alternatives considered
 
