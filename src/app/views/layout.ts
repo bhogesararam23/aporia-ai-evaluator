@@ -88,6 +88,7 @@ export interface ProjectNavOptions {
 
 const PROJECT_LINKS = [
   { key: 'overview', label: 'Overview', suffix: '' },
+  { key: 'search', label: 'Search', suffix: '/search' },
   { key: 'entities', label: 'Entities', suffix: '/entities' },
   { key: 'claims', label: 'Claims', suffix: '/claims' },
   { key: 'sources', label: 'Sources', suffix: '/sources' },

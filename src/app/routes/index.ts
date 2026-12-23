@@ -13,6 +13,7 @@ import { findingRoutes } from './findings.ts';
 import { auditRoutes } from './audits.ts';
 import { sitePolicyRoutes } from './sitePolicy.ts';
 import { reportShareRoutes } from './reportShare.ts';
+import { searchRoutes } from './search.ts';
 import { trendRoutes } from './trends.ts';
 import { reportRoutes } from './reports.ts';
 import { achievementRoutes } from './achievements.ts';
@@ -30,6 +31,7 @@ export const routes: RouteDefinition[] = [
   ...findingRoutes,
   ...auditRoutes,
   ...sitePolicyRoutes,
+  ...searchRoutes,
   ...trendRoutes,
   ...reportRoutes,
   ...reportShareRoutes,

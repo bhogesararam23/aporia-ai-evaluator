@@ -548,6 +548,17 @@ legend {
   margin: 0;
 }
 
+mark {
+  background: var(--warn-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.search-results > li {
+  margin-bottom: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 .form-narrow {
   max-width: 680px;
 }
