@@ -673,6 +673,10 @@ th.numeric {
   white-space: nowrap;
 }
 
+.preserve-lines {
+  white-space: pre-wrap;
+}
+
 .source-lines {
   padding-left: 3.5rem;
   overflow-x: auto;

@@ -30,6 +30,8 @@ import {
 } from '../../core/evidence.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
 import { enumValue } from '../../core/validation.ts';
+import { listSubjectDisputes } from '../../persistence/repositories/disputes.ts';
+import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
 import { AppError } from '../../errors.ts';
 import {
   addClaimRevision,
@@ -634,13 +636,14 @@ function claimDetailPage(
   const issues = options.issues ?? [];
   const canAdd = canAddProposition(claim.claim.status);
   const canAssess = canRecordPropositionAssessment(claim.claim.status);
+  const disputes = listSubjectDisputes(context.deps.db, projectId, 'CLAIM', claimId);
   const body = html`
     ${pageHeader(
       claim.currentRevision?.text ?? 'Claim revision unavailable',
       `${CLAIM_STATUS_LABELS[claim.claim.status]} · ${plural(claim.propositions.length, 'proposition')}`,
       html`<a class="button" href="/projects/${projectId}/claims">All claims</a>`,
     )}
-    ${errorSummary(issues)}
+    ${errorSummary(issues)} ${openDisputeNotice(projectId, disputes)}
     <div class="grid">
       <section class="card">
         <h2>Current revision</h2>
@@ -773,6 +776,7 @@ function claimDetailPage(
             Review has started, so decomposition is locked. Create a new revision to change it.
           </p>`
     }
+    ${disputePanel({ projectId, subjectType: 'CLAIM', subjectId: claimId, disputes })}
   `;
   return page(
     'Claim',

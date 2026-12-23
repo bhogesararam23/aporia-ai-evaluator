@@ -1,3 +1,6 @@
+import { isUnresolvedDispute } from '../../core/disputes.ts';
+import { listDisputes } from '../../persistence/repositories/disputes.ts';
+import { newDisputePath } from '../views/disputes.ts';
 import { validateSourceInput } from '../../core/inputs.ts';
 import {
   SOURCE_ACCESS_ROUTES,
@@ -23,6 +26,7 @@ import {
   formatDateTime,
   pageHeader,
   selectField,
+  statusBadge,
   submitButton,
   textField,
   textareaField,
@@ -142,6 +146,11 @@ export const sourceRoutes: RouteDefinition[] = [
       const projectId = context.params['projectId'] ?? '';
       const detail = getProjectOrThrow(context.deps.db, projectId);
       const sources = listSources(context.deps.db, projectId);
+      const disputed = new Set(
+        listDisputes(context.deps.db, projectId)
+          .filter((entry) => entry.subjectType === 'SOURCE' && isUnresolvedDispute(entry.status))
+          .map((entry) => entry.subjectId),
+      );
       const body = html`
         ${pageHeader(
           'Sources',
@@ -188,6 +197,19 @@ export const sourceRoutes: RouteDefinition[] = [
                                     </div>`
                               }
                               ${source.notes === null ? '' : html`<div class="small muted">${source.notes}</div>`}
+                              <div class="small">
+                                ${
+                                  disputed.has(source.id)
+                                    ? html`${statusBadge('Disputed', 'warn')}
+                                        <a href="/projects/${projectId}/disputes">See disputes</a>`
+                                    : html`<a
+                                        href="${newDisputePath(projectId, 'SOURCE', source.id)}"
+                                        >Dispute<span class="visually-hidden">
+                                          the source ${source.title}</span
+                                        ></a
+                                      >`
+                                }
+                              </div>
                             </td>
                             <td>${SOURCE_TYPE_LABELS[source.sourceType]}</td>
                             <td>${SOURCE_INDEPENDENCE_LABELS[source.independence]}</td>

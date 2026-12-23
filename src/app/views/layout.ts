@@ -50,6 +50,8 @@ const NOTICES: Record<string, string> = {
   'finding-reference-removed': 'Link removed. The finding itself and its history are unchanged.',
   'finding-comparison-recorded':
     'Retest comparison stored. It describes two captures; it does not show that anything caused a change.',
+  'dispute-recorded': 'Dispute recorded. The challenged record is unchanged.',
+  'dispute-updated': 'Step recorded.',
   'citation-linked': 'Citations linked to the source.',
   'citation-link-withdrawn': 'Link withdrawn. The earlier record is retained.',
   'run-finalized': 'Run finalized and frozen.',
@@ -96,6 +98,7 @@ const PROJECT_LINKS = [
   { key: 'crawler-policy', label: 'Crawler policy', suffix: '/crawler-policy' },
   { key: 'achievements', label: 'Achievements', suffix: '/achievements' },
   { key: 'findings', label: 'Findings', suffix: '/findings' },
+  { key: 'disputes', label: 'Disputes', suffix: '/disputes' },
   { key: 'reports', label: 'Reports', suffix: '/reports' },
   { key: 'activity', label: 'Activity', suffix: '/activity' },
 ] as const;

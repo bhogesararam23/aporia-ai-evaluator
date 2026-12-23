@@ -1,4 +1,9 @@
 import {
+  listSubjectDisputes,
+  type DisputeRecord,
+} from '../../persistence/repositories/disputes.ts';
+import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
+import {
   FINDING_CAUSE_DESCRIPTIONS,
   FINDING_CAUSE_LABELS,
   FINDING_CAUSES,
@@ -1326,6 +1331,7 @@ function findingPage(
   labels: Map<string, string | null>,
   picked: string | null,
   candidates: ReferenceChoiceMap,
+  disputes: readonly DisputeRecord[],
   notice: string | null,
 ): Html {
   return page(
@@ -1337,11 +1343,12 @@ function findingPage(
           >Compare a later run</a
         >`,
       )}
-      ${errorSummary(state.issues)} ${summaryPanel(finding)}
-      ${referencePanel(finding, projectId, labels, state)}
+      ${errorSummary(state.issues)} ${openDisputeNotice(projectId, disputes)}
+      ${summaryPanel(finding)} ${referencePanel(finding, projectId, labels, state)}
       ${addReferencePanel(finding, projectId, candidates, picked, state)}
       ${transitionPanel(finding, projectId, state)} ${detailFields(finding, projectId, state)}
       ${historyPanel(finding)} ${comparisonsPanel(finding, projectId)}
+      ${disputePanel({ projectId, subjectType: 'FINDING', subjectId: finding.id, disputes })}
     `,
     projectId,
     finding.reference,
@@ -1372,6 +1379,7 @@ function reRenderFinding(context: RequestContext, issues: readonly ValidationIss
       labels,
       picked.length === 0 ? null : picked,
       listReferenceCandidates(context.deps.db, projectId),
+      listSubjectDisputes(context.deps.db, projectId, 'FINDING', findingId),
       // A refused write shows what broke, not a success banner carried over from an earlier redirect.
       null,
     ),
@@ -1567,6 +1575,7 @@ export const findingRoutes: RouteDefinition[] = [
           labels,
           picked,
           listReferenceCandidates(context.deps.db, projectId),
+          listSubjectDisputes(context.deps.db, projectId, 'FINDING', findingId),
           context.url.searchParams.get('notice'),
         ),
       );

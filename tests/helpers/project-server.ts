@@ -67,7 +67,10 @@ export async function withProjectServer(
       open: async (path, status = 200) => {
         const page = await load(path);
         assert.equal(page.response.status, status, `${path}: ${page.text.slice(0, 300)}`);
-        checkPage(path, page.text);
+        // A downloaded file is not a page of the application; an exported record embeds JSON-LD in a script element.
+        if (page.response.headers.get('content-disposition') === null) {
+          checkPage(path, page.text);
+        }
         return page.text;
       },
       submit: async (path, action, fields) => {

@@ -204,6 +204,21 @@ export function unresolvedAchievementDisputes(
   );
 }
 
+/** Refuses an approval or export while a challenge that touches the achievement is undecided (ADR-032). */
+export function assertAchievementUndisputed(
+  db: DatabaseSync,
+  projectId: string,
+  achievementId: string,
+): void {
+  const open = unresolvedAchievementDisputes(db, projectId, achievementId);
+  if (open.length > 0) {
+    throw new AppError(
+      'CONFLICT',
+      `Dispute ${open.map((entry) => entry.referenceNumber).join(', ')} is unresolved. Decide it before approving or exporting this record.`,
+    );
+  }
+}
+
 export function createDispute(
   db: DatabaseSync,
   projectId: string,

@@ -18,6 +18,7 @@ import type { AttributionRole, PropositionStatus } from '../../core/vocabulary.t
 import { AppError } from '../../errors.ts';
 import { appendAuditEvent } from '../audit.ts';
 import { withTransaction } from '../db.ts';
+import { assertAchievementUndisputed } from './disputes.ts';
 import { newId } from '../ids.ts';
 import { jsonValue, nullableStringValue, numberValue, stringValue, type Row } from '../rows.ts';
 import type { WriteContext } from './context.ts';
@@ -744,6 +745,7 @@ export function approveAchievement(
     if (revision.approval !== null) {
       throw new AppError('CONFLICT', 'This revision is already approved.');
     }
+    assertAchievementUndisputed(db, projectId, achievementId);
     if (input.confirmation.trim() !== revision.title) {
       throw new AppError(
         'CONFLICT',

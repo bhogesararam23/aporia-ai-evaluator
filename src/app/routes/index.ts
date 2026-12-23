@@ -6,6 +6,7 @@ import { claimRoutes } from './claims.ts';
 import { sourceRoutes } from './sources.ts';
 import { querySetRoutes } from './querySets.ts';
 import { runRoutes } from './runs.ts';
+import { disputeRoutes } from './disputes.ts';
 import { citationRoutes } from './citations.ts';
 import { answerClaimRoutes } from './answerClaims.ts';
 import { findingRoutes } from './findings.ts';
@@ -23,6 +24,7 @@ export const routes: RouteDefinition[] = [
   ...runRoutes,
   ...answerClaimRoutes,
   ...citationRoutes,
+  ...disputeRoutes,
   ...findingRoutes,
   ...auditRoutes,
   ...sitePolicyRoutes,

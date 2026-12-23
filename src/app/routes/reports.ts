@@ -2,6 +2,8 @@ import { validateReportInput } from '../../core/inputs.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
 import type { ReportSnapshot } from '../../reporting/types.ts';
 import { findingsCsv, metricsCsv, observationsCsv } from '../../reporting/csv.ts';
+import { listSubjectDisputes } from '../../persistence/repositories/disputes.ts';
+import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
 import { AppError } from '../../errors.ts';
 import { getProjectOrThrow } from '../../persistence/repositories/projects.ts';
 import {
@@ -189,6 +191,7 @@ export const reportRoutes: RouteDefinition[] = [
         throw new AppError('NOT_FOUND', 'Report not found.');
       }
       const snapshot = snapshotOf(report);
+      const disputes = listSubjectDisputes(context.deps.db, projectId, 'REPORT', report.id);
       const body = html`
         <div class="report-actions">
           <a class="button" href="/projects/${projectId}/reports">All reports</a>
@@ -202,7 +205,9 @@ export const reportRoutes: RouteDefinition[] = [
             >Download findings CSV</a
           >
         </div>
+        ${openDisputeNotice(projectId, disputes)}
         ${renderReport(snapshot, { supersededByReportId: report.supersededByReportId })}
+        ${disputePanel({ projectId, subjectType: 'REPORT', subjectId: report.id, disputes })}
         <p class="small muted">
           Project: ${project.project.name} · Report record ${report.id} · created
           ${formatDateTime(report.createdAt)}.

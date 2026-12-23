@@ -23,6 +23,8 @@ import {
 import type { RunMetrics } from '../../core/metrics.ts';
 import type { ValidationIssue } from '../../core/validation.ts';
 import { requiredText } from '../../core/validation.ts';
+import { listSubjectDisputes } from '../../persistence/repositories/disputes.ts';
+import { disputePanel, openDisputeNotice } from '../views/disputes.ts';
 import { AppError } from '../../errors.ts';
 import { withTransaction } from '../../persistence/db.ts';
 import { getProjectOrThrow } from '../../persistence/repositories/projects.ts';
@@ -803,6 +805,7 @@ function runDetailPage(
   const values = options.values ?? new Map<string, string>();
   const issues = options.issues ?? [];
   const metrics = computeMetricsForRun(run);
+  const disputes = listSubjectDisputes(context.deps.db, projectId, 'RUN', run.run.id);
   const open = run.run.status === 'OPEN';
   const nonVoided = run.observations.filter((observation) => observation.voidedAt === null).length;
   const body = html`
@@ -817,7 +820,7 @@ function runDetailPage(
         ${run.run.status === 'FINALIZED' ? html`<a class="button button-primary" href="/projects/${projectId}/reports">Generate report</a>` : ''}
       `,
     )}
-    ${errorSummary(issues)}
+    ${errorSummary(issues)} ${openDisputeNotice(projectId, disputes)}
     <div class="notice" role="status">
       <strong>Manual capture only.</strong> Aporia did not call this provider. Every answer was
       entered or imported by the operator; provider and model labels are unverified.
@@ -968,6 +971,7 @@ function runDetailPage(
           `
         : ''
     }
+    ${disputePanel({ projectId, subjectType: 'RUN', subjectId: run.run.id, disputes })}
   `;
   return page('Run', body, projectId, options.notice ?? context.url.searchParams.get('notice'));
 }

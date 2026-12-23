@@ -96,6 +96,11 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | POST | `/projects/:projectId/crawler-policy` | Analyse and store the supplied text; 422 preserves it |
 | GET | `/projects/:projectId/crawler-policy/:policyId` | Findings, per-crawler decisions with the deciding line, checks not performed |
 | GET | `/projects/:projectId/crawler-policy/:policyId/export.json` | Check JSON export; audits the export |
+| GET | `/projects/:projectId/disputes` | Challenges to records and their status |
+| GET | `/projects/:projectId/disputes/new` | Dispute form; `?subjectType=&subjectId=` name the record, 404 when it is not in the project |
+| POST | `/projects/:projectId/disputes` | Record a challenge; the challenged record is unchanged |
+| GET | `/projects/:projectId/disputes/:disputeId` | The challenge, the record as it read then, and every step since |
+| POST | `/projects/:projectId/disputes/:disputeId/events` | Record a review step, decision, withdrawal or appeal; 409 for an invalid step |
 | GET | `/projects/:projectId/reports` | Report list and generation form |
 | POST | `/projects/:projectId/reports` | Generate immutable project snapshot |
 | GET | `/projects/:projectId/reports/:reportId` | Readable snapshot report |
