@@ -223,6 +223,13 @@ export const sourceRoutes: RouteDefinition[] = [
     handler: (context) => {
       const projectId = context.params['projectId'] ?? '';
       getProjectOrThrow(context.deps.db, projectId);
+      // A cited page can hand its address over, so the operator checks it instead of retyping it.
+      const values = new Map(
+        ['title', 'canonicalUri'].flatMap((name) => {
+          const value = context.url.searchParams.get(name);
+          return value === null ? [] : [[name, value.slice(0, 2048)] as const];
+        }),
+      );
       const body = html`
         ${pageHeader(
           'Add source',
@@ -231,8 +238,7 @@ export const sourceRoutes: RouteDefinition[] = [
         )}
         <div class="form-narrow">
           <form method="post" action="/projects/${projectId}/sources" novalidate>
-            ${csrfField(context.csrfToken)}
-            ${sourceFields({ context, values: context.fields, issues: [] })}
+            ${csrfField(context.csrfToken)} ${sourceFields({ context, values, issues: [] })}
             <div class="form-actions">
               ${submitButton('Record source')}
               <a class="button button-secondary" href="/projects/${projectId}/sources">Cancel</a>
