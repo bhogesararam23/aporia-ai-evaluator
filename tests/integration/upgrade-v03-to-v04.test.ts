@@ -41,6 +41,8 @@ import {
 
 const MIGRATIONS = join(import.meta.dirname, '../../src/persistence/migrations');
 const V03_MIGRATION_COUNT = 9;
+/** Read from the directory, so adding a migration does not make this upgrade test wrong about what it tests. */
+const CURRENT_MIGRATION_COUNT = loadMigrations(MIGRATIONS).length;
 
 function tempDir(): { path: string; remove: () => void } {
   const path = mkdtempSync(join(tmpdir(), 'aporia-upgrade-'));
@@ -61,11 +63,6 @@ function seedV03(path: string): void {
   const db = openDatabase(path);
   try {
     const all = loadMigrations(MIGRATIONS);
-    assert.equal(
-      all.length,
-      V03_MIGRATION_COUNT + 2,
-      'the release adds two migrations to v0.3 set',
-    );
     runMigrations(db, all.slice(0, V03_MIGRATION_COUNT));
 
     insertProject(db, { id: 'prj_1' });
@@ -186,7 +183,7 @@ test('a populated v0.3 database upgrades without rewriting the rows v0.4 would r
     try {
       assert.deepEqual(
         appliedVersions(db),
-        Array.from({ length: V03_MIGRATION_COUNT + 2 }, (_unused, index) => index + 1),
+        Array.from({ length: CURRENT_MIGRATION_COUNT }, (_unused, index) => index + 1),
         'every migration is recorded once',
       );
 
@@ -316,7 +313,7 @@ test('the upgraded database backs up, verifies, and restores with its history in
     assert.equal(backup.manifest.tableCounts.reports, 1);
 
     const verified = await verifyBackup(join(temp.path, 'backup'));
-    assert.equal(verified.manifest.schemaVersion, V03_MIGRATION_COUNT + 2);
+    assert.equal(verified.manifest.schemaVersion, CURRENT_MIGRATION_COUNT);
 
     // Restore into a separate, empty data directory: the destination is a different path, which is
     // the supported route, and the upgraded schema travels with it.
@@ -333,7 +330,10 @@ test('the upgraded database backs up, verifies, and restores with its history in
     assert.equal(result.counts.retest_comparisons, 1);
     const restored = openDatabase(join(destination, 'aporia.db'));
     try {
-      assert.deepEqual(appliedVersions(restored), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+      assert.deepEqual(
+        appliedVersions(restored),
+        Array.from({ length: CURRENT_MIGRATION_COUNT }, (_unused, index) => index + 1),
+      );
       assert.equal(
         (
           restored

@@ -16,7 +16,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { APP_VERSION } from '../version.ts';
-import { loadMigrations, migrationChecksum, type Migration } from './migrate.ts';
+import { loadMigrations, migrationChecksum, runMigrations, type Migration } from './migrate.ts';
 
 export const BACKUP_FORMAT_VERSION = 1;
 
@@ -59,6 +59,9 @@ export const BACKUP_TABLES = [
 
 export type BackupTable = (typeof BACKUP_TABLES)[number];
 
+/** A table is absent when the database predates the migration that creates it. */
+export type TableCounts = Readonly<Partial<Record<BackupTable, number>>>;
+
 export interface MigrationIdentity {
   readonly version: number;
   readonly name: string;
@@ -80,7 +83,7 @@ export interface BackupManifest {
   readonly migrations: readonly MigrationIdentity[];
   readonly databaseSha256: string;
   readonly byteLength: number;
-  readonly tableCounts: Readonly<Record<BackupTable, number>>;
+  readonly tableCounts: TableCounts;
   readonly reportConsistency: ReportConsistency;
   readonly integrityCheck: string;
   readonly foreignKeyProblems: number;
@@ -93,7 +96,9 @@ export interface BackupResult {
 
 export interface BackupVerification {
   readonly manifest: BackupManifest;
-  readonly counts: Readonly<Record<BackupTable, number>>;
+  /** Migrations the next application start will apply to this database. Zero when it is current. */
+  readonly pendingMigrations: number;
+  readonly counts: TableCounts;
 }
 
 export interface RestoreOptions {
@@ -106,9 +111,10 @@ export interface RestoreOptions {
 }
 
 export interface RestoreResult {
+  readonly pendingMigrations: number;
   readonly safetyBackupDirectory: string | null;
   readonly manifest: BackupManifest;
-  readonly counts: Readonly<Record<BackupTable, number>>;
+  readonly counts: TableCounts;
 }
 
 export class BackupError extends Error {
@@ -152,25 +158,45 @@ function migrationIdentities(migrations: readonly Migration[]): MigrationIdentit
   }));
 }
 
-function assertTables(db: DatabaseSync): void {
+/**
+ * Row counts for every table a database at this schema version has.
+ *
+ * Which tables exist depends on how many migrations were applied. Rather than keep a second list by hand, the same
+ * migrations are run in memory and their tables read back, so a table that *should* exist and does not is still a
+ * damaged database, while one a later version adds is simply not there yet.
+ */
+function tableCounts(db: DatabaseSync, appliedCount: number): TableCounts {
+  const expected = tablesAfter(appliedCount);
+  const counts: Partial<Record<BackupTable, number>> = {};
   for (const table of BACKUP_TABLES) {
-    const row = db
+    if (!expected.has(table)) {
+      continue;
+    }
+    const exists = db
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
       .get(table);
-    if (row === undefined) {
+    if (exists === undefined) {
       throw new BackupError(`The database is missing the ${table} table.`);
     }
-  }
-}
-
-function tableCounts(db: DatabaseSync): Record<BackupTable, number> {
-  assertTables(db);
-  const counts = {} as Record<BackupTable, number>;
-  for (const table of BACKUP_TABLES) {
     const row = db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get();
     counts[table] = row === undefined ? 0 : Number(row['count']);
   }
   return counts;
+}
+
+function tablesAfter(appliedCount: number): ReadonlySet<string> {
+  const db = new DatabaseSync(':memory:');
+  try {
+    runMigrations(db, loadMigrations(migrationsDirectory()).slice(0, appliedCount));
+    return new Set(
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .all()
+        .map((row) => String(row['name'])),
+    );
+  } finally {
+    db.close();
+  }
 }
 
 function appliedMigrations(db: DatabaseSync): MigrationIdentity[] {
@@ -189,13 +215,19 @@ function compareMigrations(
   expected: readonly MigrationIdentity[],
 ): string[] {
   const problems: string[] = [];
-  if (actual.length !== expected.length) {
+  if (actual.length === 0) {
+    problems.push('The database records no applied migrations.');
+    return problems;
+  }
+  if (actual.length > expected.length) {
     problems.push(
-      `The database records ${actual.length} migrations; ${expected.length} were expected.`,
+      `The database records ${actual.length} migrations and this build knows ${expected.length}. It was written by a newer version of Aporia.`,
     );
     return problems;
   }
-  for (let index = 0; index < expected.length; index += 1) {
+  // Fewer is allowed: an older database is a prefix of this history, and starting the application applies the
+  // rest. Every migration it does record must still match exactly.
+  for (let index = 0; index < actual.length; index += 1) {
     const found = actual[index];
     const wanted = expected[index];
     if (found === undefined || wanted === undefined) {
@@ -252,14 +284,20 @@ function reportConsistency(db: DatabaseSync): ReportConsistency {
       }
     }
   }
-  const mismatchedApprovals = db
-    .prepare(
-      `SELECT COUNT(*) AS count
+  const hasApprovals = db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'achievement_approvals'")
+    .get();
+  const mismatchedApprovals =
+    hasApprovals === undefined
+      ? undefined
+      : db
+          .prepare(
+            `SELECT COUNT(*) AS count
        FROM achievement_approvals ap
        JOIN achievement_revisions ar ON ar.id = ap.revision_id
        WHERE ap.content_hash <> ar.content_hash`,
-    )
-    .get();
+          )
+          .get();
   const approvalCount =
     mismatchedApprovals === undefined ? 0 : Number(mismatchedApprovals['count']);
   if (approvalCount > 0) {
@@ -272,19 +310,22 @@ function validateDatabase(
   db: DatabaseSync,
   expectedMigrations: readonly MigrationIdentity[],
 ): {
-  counts: Record<BackupTable, number>;
+  counts: TableCounts;
   reportConsistency: ReportConsistency;
   integrityCheck: string;
   foreignKeyProblems: number;
   migrationProblems: string[];
+  applied: readonly MigrationIdentity[];
 } {
   const integrityRow = db.prepare('PRAGMA integrity_check').get();
   const integrityCheck =
     integrityRow === undefined ? 'missing' : String(Object.values(integrityRow)[0]);
   const foreignKeys = db.prepare('PRAGMA foreign_key_check').all();
-  const migrationProblems = compareMigrations(appliedMigrations(db), expectedMigrations);
+  const applied = appliedMigrations(db);
+  const migrationProblems = compareMigrations(applied, expectedMigrations);
   return {
-    counts: tableCounts(db),
+    applied,
+    counts: tableCounts(db, applied.length),
     reportConsistency: reportConsistency(db),
     integrityCheck,
     foreignKeyProblems: foreignKeys.length,
@@ -294,7 +335,7 @@ function validateDatabase(
 
 function assertValidation(
   validation: ReturnType<typeof validateDatabase>,
-  manifestCounts?: Readonly<Record<BackupTable, number>>,
+  manifestCounts?: TableCounts,
 ): void {
   const problems: string[] = [];
   if (validation.integrityCheck !== 'ok') {
@@ -366,7 +407,7 @@ function assertManifestMigrations(manifest: BackupManifest): readonly MigrationI
 async function verifyBackupFile(
   directory: string,
   manifest: BackupManifest,
-): Promise<{ counts: Record<BackupTable, number>; migrations: readonly MigrationIdentity[] }> {
+): Promise<{ counts: TableCounts; migrations: readonly MigrationIdentity[] }> {
   const databasePath = join(directory, 'aporia.db');
   if (!existsSync(databasePath)) {
     throw new BackupError(`The backup has no aporia.db at ${databasePath}.`);
@@ -445,8 +486,9 @@ export async function createBackup(
       backupId: basename(output),
       createdAt,
       sourceDatabase: source,
-      schemaVersion: migrations.at(-1)?.version ?? 0,
-      migrations,
+      // What this database holds, which is older than the build when a backup is taken before an upgrade.
+      schemaVersion: validation.applied.at(-1)?.version ?? 0,
+      migrations: validation.applied,
       databaseSha256,
       byteLength,
       tableCounts: validation.counts,
@@ -465,11 +507,11 @@ export async function createBackup(
         `Created: ${createdAt}`,
         `Source database: ${source}`,
         `Schema version: ${manifest.schemaVersion}`,
-        `Tables: ${BACKUP_TABLES.length}`,
+        `Tables: ${Object.keys(manifest.tableCounts).length}`,
         '',
         'This is an unencrypted local SQLite database plus its validated manifest.',
         'It may contain claims, evidence, answers and personal data. Protect it like the original.',
-        'Restore requires the matching application schema; use `npm run restore -- --help`.',
+        'Restore with the same or a newer version of Aporia; use `npm run restore -- --help`.',
         '',
       ].join('\n'),
       { flag: 'wx' },
@@ -491,7 +533,11 @@ export async function verifyBackup(directory: string): Promise<BackupVerificatio
   const backupDirectory = resolve(directory);
   const manifest = readManifest(backupDirectory);
   const verified = await verifyBackupFile(backupDirectory, manifest);
-  return { manifest, counts: verified.counts };
+  return {
+    manifest,
+    pendingMigrations: verified.migrations.length - manifest.migrations.length,
+    counts: verified.counts,
+  };
 }
 
 function uniqueSafetyDirectory(dataDir: string, now: () => string): string {
@@ -615,6 +661,7 @@ export async function restoreBackup(
       db.close();
     }
     return {
+      pendingMigrations: verified.migrations.length - validation.applied.length,
       safetyBackupDirectory,
       manifest,
       counts: validation.counts,

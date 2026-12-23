@@ -31,7 +31,10 @@ async function main(): Promise<void> {
       `SHA-256: ${verified.manifest.databaseSha256}`,
       `Projects: ${verified.counts.projects}`,
       `Reports: ${verified.counts.reports}`,
-      `Achievements: ${verified.counts.achievements}`,
+      `Achievements: ${verified.counts.achievements ?? 'not in this schema version'}`,
+      verified.pendingMigrations === 0
+        ? 'The schema is current.'
+        : `Older schema: ${String(verified.pendingMigrations)} migration(s) will be applied on the first start after a restore.`,
       'The manifest and every checked count agree with the database copy.',
       '',
     ].join('\n'),

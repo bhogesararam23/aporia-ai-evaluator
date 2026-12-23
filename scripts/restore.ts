@@ -73,6 +73,9 @@ async function main(): Promise<void> {
       `Restored tables: ${Object.keys(result.counts).length}`,
       `Restored projects: ${result.counts.projects}`,
       `Restored reports: ${result.counts.reports}`,
+      result.pendingMigrations === 0
+        ? 'The schema is current.'
+        : `This backup is from an older version. Starting the server applies ${String(result.pendingMigrations)} pending migration(s).`,
       'Start the server and inspect the restored records before relying on them.',
       '',
     ].join('\n'),
