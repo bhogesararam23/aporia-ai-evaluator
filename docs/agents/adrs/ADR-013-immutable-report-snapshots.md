@@ -1,6 +1,7 @@
 # ADR-013: Store Immutable Report Snapshots and Render Exports From Them
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; extended by ADR-033. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-28
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-002, ADR-003, ADR-005, ADR-009, ADR-010, ADR-011

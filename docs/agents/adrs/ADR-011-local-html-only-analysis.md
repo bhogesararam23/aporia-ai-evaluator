@@ -1,6 +1,7 @@
 # ADR-011: Analyze Only User-Supplied HTML Locally
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; extended by ADR-030. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-28
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-005, ADR-008, ADR-012

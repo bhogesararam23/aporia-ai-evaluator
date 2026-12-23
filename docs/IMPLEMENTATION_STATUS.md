@@ -3,7 +3,7 @@
 - Status: Implemented and verified against the running application; owner acceptance and release remain pending
 - Date: 2026-12-23
 - Branch: `main` at `aa73819`
-- Milestones: v0.1–v0.8 are merged to `main` (v0.3 `43ce438` via PR #5, v0.4 `638f0a3` via PR #6, evidence-corroboration fix `6fcfff3` via PR #7, v0.5 `d941171` via PR #8, v0.6 `2b1ecab` via PR #9, v0.7 `e72e77a` via PR #10, v0.8 `aa73819` via PR #11). None is owner-accepted: ADR-008 through ADR-028 are all still **Proposed**.
+- Milestones: v0.1–v0.8 are merged to `main` (v0.3 `43ce438` via PR #5, v0.4 `638f0a3` via PR #6, evidence-corroboration fix `6fcfff3` via PR #7, v0.5 `d941171` via PR #8, v0.6 `2b1ecab` via PR #9, v0.7 `e72e77a` via PR #10, v0.8 `aa73819` via PR #11). v0.9 is on the branch of draft PR #12. ADR-008 to ADR-038 were accepted on 2026-12-23 by delegation, ADR-025 in part; see [Delegated decisions](agents/DELEGATED_DECISIONS_2026-12-23.md).
 - Scope: local-first evidence evaluation without provider, cloud, crawler, or publishing integrations
 
 This matrix records what is actually implemented and verified in this repository. “Validated” means the named local check ran successfully; it does not mean an external review, production deployment, or provider validation occurred. The existing documents remain the requirements source of truth.
@@ -19,7 +19,7 @@ This matrix records what is actually implemented and verified in this repository
 | Sources and provenance | Implemented / Validated | Source descriptor, access route, retrieval time, type, independence, notes; no remote retrieval | Schema, repository, and evidence tests |
 | Evidence items and locators | Implemented / Validated | User-supplied excerpt, locator, extraction method/time, SHA-256 digest, fixed provenance | Schema and repository tests |
 | Supporting/contradictory evidence | Implemented / Validated | Active relationships coexist; one active pair; supersession retains history | Core, schema, repository, claim workflow tests |
-| Deterministic evidence rule | Implemented / Validated | `evidence-aggregation-v1` with explicit precedence/caveats | Core evidence tests and report tests |
+| Deterministic evidence rule | Implemented / Validated | `evidence-aggregation-v2` with explicit precedence/caveats; `v1` kept for older reports | Core evidence tests and report tests |
 | Human proposition assessment | Implemented / Validated | Append-only versions, rationale, reviewer, evidence snapshot; disagreement with rule is visible | Schema, repository, report tests |
 | Versioned query sets | Implemented / Validated | Draft/approved, per-name versions, frozen approved text, clone for retest | Repository, query set HTTP workflow tests |
 | Manual evaluation runs | Implemented / Validated | Frozen query-set/config snapshots, open/finalized/cancelled, immutable terminal state | Schema, repository, run workflow tests |
@@ -148,7 +148,7 @@ This matrix records what is actually implemented and verified in this repository
 |---|---|---|---|
 | Fabricated-source and prompt-injection strata | Implemented / Validated; no real case exists | Two entries appended to `BENCHMARK_STRATA` in `src/benchmark/types.ts`; `STRATA-DRIFT` in `verifyRunRecord` | `tests/unit/benchmark-adversarial-strata.test.ts`, `tests/unit/benchmark-report-compatibility.test.ts` |
 
-### v0.9 additions (on a branch, not merged; ADR-030 to ADR-036 unaccepted)
+### v0.9 additions (on a branch, not merged)
 
 | Capability | Status | Implementation | Verification |
 |---|---|---|---|
@@ -160,10 +160,13 @@ This matrix records what is actually implemented and verified in this repository
 | Report template v5 and redacted sharing | Implemented / Validated | Disputes, cited pages and crawler policy in reports; a copy with chosen text withheld; `src/reporting/redaction.ts`, `src/app/routes/reportShare.ts` | `tests/unit/report-redaction.test.ts`, `tests/integration/report-share-workflows.test.ts` |
 | Change over time | Implemented / Validated | Comparable runs side by side; `src/core/runSeries.ts`, `src/app/routes/trends.ts` | `tests/unit/run-series.test.ts`, `tests/integration/trend-workflows.test.ts` |
 | Repeat a run; capture file | Implemented / Validated | `src/app/captureTemplate.ts`, `src/app/views/runComparability.ts` | `tests/integration/run-repeat-workflows.test.ts` |
+| Cited source not found (`metrics-v5`) | Implemented / Validated | A label that needs where the reviewer looked, counted as support for nothing; migration 016; per-label counts in reports | `tests/integration/citation-not-found.test.ts`, `tests/unit/claim-metrics.test.ts` |
+| Corroboration by underlying source | Implemented / Validated; in force | `evidence-aggregation-v2` in `src/core/evidence.ts` | `tests/unit/evidence-aggregation-v2.test.ts` |
 | Search | Implemented / Validated | Fifteen kinds of current record; `src/core/textSearch.ts`, `src/persistence/repositories/search.ts` | `tests/unit/text-search.test.ts`, `tests/integration/search-workflows.test.ts` |
 | Complete activity log | Implemented / Validated | Pages, a filter, and every event in the project export | `tests/integration/activity-paging.test.ts` |
 | One writer per benchmark output | Implemented / Validated | `scripts/output-lock.ts` | `tests/integration/benchmark-output-lock.test.ts` |
 | Reviewer agreement and collection plan | Implemented / Validated on fixtures; no real corpus exists | `src/benchmark/agreement.ts`, `src/benchmark/collection.ts` | `tests/unit/benchmark-agreement.test.ts`, `tests/integration/benchmark-planning-cli.test.ts` |
+| Benchmark labels equal the rubric | Implemented / Validated | `src/benchmark/validate.ts` uses the statement-level lists | `tests/unit/benchmark-rubric-labels.test.ts` |
 | Narrow screens, contrast, keyboard | Implemented / Checked in Chromium | `src/app/assets/app.css`, scrolling boxes that take focus | `tests/unit/theme-contrast.test.ts`, `tests/helpers/dom-a11y.ts` |
 
 ## 2. Product requirement mapping
@@ -233,21 +236,21 @@ The broader Product Requirements acceptance criterion that includes “run at le
 | ADR-015 recorded-relationship wording | Implemented | `tests/unit/vocabulary.test.ts`, `tests/unit/evidence.test.ts` |
 | ADR-016 local achievement records and approval | Implemented | `tests/integration/achievement-workflows.test.ts`, `tests/unit/achievement-export.test.ts` |
 | ADR-017 validated local backup and restore | Implemented | `tests/integration/backup-restore.test.ts`, `tests/integration/backup-cli.test.ts` |
-| ADR-018 answer-statement decomposition | Implemented, and corrected in v0.4 | The label field, not the relevance field, was driving statement denominators; the eligibility contract now makes relevance authoritative for whether a statement asserts anything. **Status remains Proposed** | `tests/unit/claim-eligibility.test.ts`, `tests/integration/schema-evaluator-integrity.test.ts` |
-| ADR-019 metrics-v3 claim-level block | Implemented, superseded by v4 | Stored `metrics-v3` snapshots render their recorded figures and are never recomputed. **Status remains Proposed** | `tests/unit/report-compatibility.test.ts` |
-| ADR-020 offline benchmark harness | Implemented | No dataset ships with it; the harness reports structural readiness only. **Status remains Proposed** | `tests/integration/benchmark-cli.test.ts` |
-| ADR-021 remediation findings and retest | Implemented, with an appended amendment about the template version it claimed | See the amendment: `report-template-v3` already existed under ADR-019, and v0.4 moved the current template to v4. **Status remains Proposed** | `tests/integration/findings-workflows.test.ts` |
-| ADR-022 benchmark module layer | Implemented | Boundary enforcement covers `src/benchmark`. **Status remains Proposed** | `tests/unit/boundaries.test.ts` |
-| ADR-023 claim eligibility and metrics-v4 | Implemented, **Proposed** — awaiting owner review | Four-layer enforcement plus the separate review-progress counts | `tests/unit/claim-eligibility.test.ts`, `tests/integration/report-retest-parity.test.ts` |
-| ADR-024 retest provenance and comparability | Implemented, **Proposed** — awaiting owner review | Durable focus metric and rule version, comparison recomputed in the write transaction, status bound to the cited comparison by trigger | `tests/integration/upgrade-v03-to-v04.test.ts`, `scripts/local-workflow.ts` steps 18–19 |
-| ADR-025 corroboration by underlying source | **Proposed** — `evidence-aggregation-v2` implemented and tested, **not the default** | The rule lives behind the versioned `deriveEvidenceStatus(relationships, ruleVersion)` entry point: a `RELATED` supporting record never adds a source and two records sharing one normalised canonical URI collapse to one underlying source; the status precedence is unchanged and the `v1` figure is disclosed via `apparentCorroboratingSourceCount`. The canonical URI is threaded through the live read path, the achievements query and the report mapper. `EVIDENCE_RULE_VERSION` stays `v1`, so no live report or stored snapshot changes until the owner accepts the ADR and flips the one-line default | `tests/unit/source-identity.test.ts`, `tests/unit/evidence-aggregation-v2.test.ts` (fail against `v1`), `tests/integration/repositories-evidence.test.ts` (DB-to-core) |
-| ADR-026 benchmark review workflow | Implemented and merged as v0.6, **Proposed** — awaiting owner review | Blinded reviewer packets bound to a stable content hash, separate submissions, all-or-nothing merge that refuses stale/duplicate/mismatched/out-of-vocabulary input without editing gold, per-subject disagreement that never manufactures consensus, and a corpus readiness audit that keeps `accuracyClaimable: false`. New *artifact* versions only — the `benchmark-case-v1`/`v2` contract and `benchmark-report` are unchanged, so no corpus migration and no default change | `tests/unit/benchmark-review-*.test.ts`, `tests/integration/benchmark-review-cli.test.ts` |
-| ADR-027 review provenance and corpus releases | Implemented and merged as v0.7, **Proposed** — awaiting owner review | `tests/unit/benchmark-release.test.ts`, `tests/integration/benchmark-review-lifecycle.test.ts`, `tests/integration/benchmark-batch-cli.test.ts` |
-| ADR-028 release-bound execution and artifact I/O | Implemented and merged as v0.8, **Proposed** — awaiting owner review | `tests/integration/benchmark-execution-lifecycle.test.ts`, `tests/unit/benchmark-verify-record.test.ts`, `tests/unit/benchmark-artifact-io.test.ts` |
-| ADR-029 adversarial benchmark strata | Implemented on a branch, **Proposed** — awaiting owner review | `tests/unit/benchmark-adversarial-strata.test.ts` |
-| ADR-030 to ADR-036, local core v0.9 | Implemented on a branch, **Proposed** — awaiting owner review | See the v0.9 table above |
+| ADR-018 answer-statement decomposition | Implemented, and corrected in v0.4 | The label field, not the relevance field, was driving statement denominators; the eligibility contract now makes relevance authoritative for whether a statement asserts anything. | `tests/unit/claim-eligibility.test.ts`, `tests/integration/schema-evaluator-integrity.test.ts` |
+| ADR-019 metrics-v3 claim-level block | Implemented, superseded by v4 | Stored `metrics-v3` snapshots render their recorded figures and are never recomputed. | `tests/unit/report-compatibility.test.ts` |
+| ADR-020 offline benchmark harness | Implemented | No dataset ships with it; the harness reports structural readiness only. | `tests/integration/benchmark-cli.test.ts` |
+| ADR-021 remediation findings and retest | Implemented, with an appended amendment about the template version it claimed | See the amendment: `report-template-v3` already existed under ADR-019, and v0.4 moved the current template to v4. | `tests/integration/findings-workflows.test.ts` |
+| ADR-022 benchmark module layer | Implemented | Boundary enforcement covers `src/benchmark`. | `tests/unit/boundaries.test.ts` |
+| ADR-023 claim eligibility and metrics-v4 | Implemented | Four-layer enforcement plus the separate review-progress counts | `tests/unit/claim-eligibility.test.ts`, `tests/integration/report-retest-parity.test.ts` |
+| ADR-024 retest provenance and comparability | Implemented | Durable focus metric and rule version, comparison recomputed in the write transaction, status bound to the cited comparison by trigger | `tests/integration/upgrade-v03-to-v04.test.ts`, `scripts/local-workflow.ts` steps 18–19 |
+| ADR-025 corroboration by underlying source | Implemented, accepted in part, in force since v0.9 | `tests/unit/evidence-aggregation-v2.test.ts`, `tests/unit/source-identity.test.ts` |
+| ADR-026 benchmark review workflow | Implemented and merged as v0.6 | Blinded reviewer packets bound to a stable content hash, separate submissions, all-or-nothing merge that refuses stale/duplicate/mismatched/out-of-vocabulary input without editing gold, per-subject disagreement that never manufactures consensus, and a corpus readiness audit that keeps `accuracyClaimable: false`. New *artifact* versions only — the `benchmark-case-v1`/`v2` contract and `benchmark-report` are unchanged, so no corpus migration and no default change | `tests/unit/benchmark-review-*.test.ts`, `tests/integration/benchmark-review-cli.test.ts` |
+| ADR-027 review provenance and corpus releases | Implemented and merged as v0.7 | `tests/unit/benchmark-release.test.ts`, `tests/integration/benchmark-review-lifecycle.test.ts`, `tests/integration/benchmark-batch-cli.test.ts` |
+| ADR-028 release-bound execution and artifact I/O | Implemented and merged as v0.8 | `tests/integration/benchmark-execution-lifecycle.test.ts`, `tests/unit/benchmark-verify-record.test.ts`, `tests/unit/benchmark-artifact-io.test.ts` |
+| ADR-029 adversarial benchmark strata | Implemented on a branch | `tests/unit/benchmark-adversarial-strata.test.ts` |
+| ADR-030 to ADR-038, local core v0.9 | Implemented on a branch | See the v0.9 table above |
 
-The ADRs remain **Proposed** in the index pending owner review; implementation does not equal owner acceptance.
+Acceptance is recorded in the [ADR index](agents/ADR_INDEX.md). It does not mean that somebody else reviewed the code.
 
 ## 6. Explicitly not implemented
 
@@ -261,9 +264,9 @@ The ADRs remain **Proposed** in the index pending owner review; implementation d
 
 ## 7. Next steps
 
-1. Owner review and acceptance or modification of ADRs 008–036. ADR-018 through ADR-024 and the new ADR-026, ADR-027 and ADR-028 are still **Proposed**, and v0.4–v0.8 did not change that; implementation is not approval.
+1. Owner: review and merge pull request #12, and read the [Delegated decisions](agents/DELEGATED_DECISIONS_2026-12-23.md). Any line there can be reversed with a new ADR.
 2. Use the v0.6 review workflow (ADR-026) to recruit real reviewed benchmark cases: issue blinded packets, collect at least two independent operator-asserted reviewers per high-impact subject, merge the submissions, and record observed disagreement and human adjudication. Until that material exists no accuracy figure can be stated, and the harness and the audit will both keep saying so.
-3. Owner decision on ADR-025: `evidence-aggregation-v2` is implemented and tested behind the versioned entry point, but `evidence-aggregation-v1` remains the default, so material recorded under two identifiers, or as `RELATED`, still counts twice in live reports until the owner accepts the ADR and flips `EVIDENCE_RULE_VERSION`. ADR-025 also describes verdict changes the implemented rule cannot produce; see [Project State and Handoff §7](PROJECT_STATE_AND_HANDOFF.md) before deciding.
+3. Owner: protect `main`, and choose a license if others should be allowed to use the code.
 4. Add screen-reader, real-phone and Safari/Firefox testing; Chromium was checked in v0.9. `npm run verify:workflow` is now executed by CI on Node 24 across Ubuntu, Windows and macOS (see the session reports for the per-job results), so the remaining gap is assistive-technology and browser checking, which no automated job here performs.
 5. Implement retention/deletion policy and backup guidance beyond the local copy procedure.
 6. If provider or remote website work is authorized, add capability declarations, terms review, SSRF/network isolation, and live validation under new ADRs.

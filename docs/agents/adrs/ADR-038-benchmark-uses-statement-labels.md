@@ -1,6 +1,7 @@
 # ADR-038: Benchmark Cases Use the Labels the Rubric Teaches
 
-- Status: Accepted, 2026-12-23, by the agent under the owner's explicit delegation
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-12-23
 - Decision owners: Project owner, who delegated the decision
 - Related: ADR-018, ADR-020, ADR-026, ADR-029, ADR-037

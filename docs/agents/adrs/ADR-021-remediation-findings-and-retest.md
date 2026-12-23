@@ -1,6 +1,7 @@
 # ADR-021: Persist Remediation Findings With an Explicit Lifecycle and a Guarded Retest Comparison
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; amended by ADR-024. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-01
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-003, ADR-010, ADR-013, ADR-018, ADR-019

@@ -1,6 +1,7 @@
 # ADR-016: Store Local Achievement Records With Immutable Revisions and Explicit Approval
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-30
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-002, ADR-006, ADR-009, ADR-013, ADR-015

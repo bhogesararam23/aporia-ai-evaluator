@@ -10,8 +10,8 @@ supplied files, citation-to-source links, disputes with appeal, later looks at a
 comparable runs side by side, search, a complete activity log, one writer per benchmark output, a collection plan and
 reviewer agreement. The [Implementation Status](../IMPLEMENTATION_STATUS.md) lists each with its tests.
 
-**What v0.9 does not do:** it reaches no network, publishes nothing, changes no metric or default rule, and still has no
-reviewed benchmark case. Public pages, monitoring and providers stay in the later phases below.
+**What v0.9 does not do:** it reaches no network, publishes nothing, and still has no reviewed benchmark case. Two rules did change, on the
+owner's delegation: ADR-025 is in force, and ADR-037 adds `metrics-v5`. Public pages, monitoring and providers stay in the later phases below.
 
 ## Implementation note — 2026-11-05 (v0.8, merged to `main` at `aa73819` via PR #11)
 

@@ -90,10 +90,9 @@ it.
 
 ### 3.2 The deterministic regression is version-aware
 
-The only automatic judgement in the product is `evidence-aggregation`. Because `evidence-aggregation-v2`
-(ADR-025) is still a proposal and the application default remains `v1`, the harness scores every
-proposition's frozen evidence under **both** rules and reports them side by side rather than picking
-one:
+The only automatic judgement in the product is `evidence-aggregation`. `evidence-aggregation-v2` is in force
+(ADR-025). The harness scores every proposition's frozen evidence under **both** versions, so that the effect of the change
+stays visible:
 
 - for each rule, the produced verdict and the **corroborating-source count** (`supportingSourceCount`),
   so a reader can see a rule change move the corroboration figure even where the verdict label is
@@ -103,9 +102,7 @@ one:
 - a canonical source identity: an evidence record may carry an optional `canonicalUri` (older `v1`/`v2`
   files simply omit it), which `v2` uses to collapse two records of one document reached differently.
 
-A `v2` divergence from a gold label is **analysis, not a failing regression**: the report's pass/fail
-stays tied to the product's default rule, and the report never promotes `v2` over `v1`. This mirrors
-how the application treats the two rules — both computable, one in force.
+Pass or fail follows the rule in force. The other version is analysis only.
 
 ### 3.3 Local curation workflows
 

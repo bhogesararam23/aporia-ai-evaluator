@@ -1,6 +1,7 @@
 # ADR-012: Adopt a Loopback-Only, Single-Operator Security Posture for v0.1
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-10-28
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-008, ADR-011, ADR-013

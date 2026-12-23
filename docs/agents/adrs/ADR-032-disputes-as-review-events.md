@@ -1,6 +1,7 @@
 # ADR-032: Record Disputes as Review Events Beside the Record
 
-- Status: Proposed. Implemented in local core v0.9; not reviewed or accepted by the project owner.
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-12-23
 - Decision owners: Project owner (implementation delegated; review pending)
 - Related: ADR-006, ADR-016, ADR-021

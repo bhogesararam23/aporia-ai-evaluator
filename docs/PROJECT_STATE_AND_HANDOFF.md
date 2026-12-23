@@ -50,14 +50,14 @@ The second part has never been used on real material. **No reviewed case exists,
 
 | Path | Owns | Lines |
 |---|---|---|
-| `src/core` | Vocabularies, validation, evidence rule, claim eligibility, metrics, run comparison. Pure functions, no I/O | 6,686 |
-| `src/persistence` | SQLite, 15 migrations (38 tables, 130 trigger definitions), repositories, audit events, backup | 8,234 |
-| `src/app` | HTTP pipeline, 113 routes, views, orchestration | 16,323 |
-| `src/reporting` | Immutable report snapshots, JSON/CSV and achievement exports, redaction | 2,472 |
+| `src/core` | Vocabularies, validation, evidence rule, claim eligibility, metrics, run comparison. Pure functions, no I/O | 6,705 |
+| `src/persistence` | SQLite, 16 migrations (38 tables, 130 triggers), repositories, audit events, backup | 8,255 |
+| `src/app` | HTTP pipeline, 113 routes, views, orchestration | 16,354 |
+| `src/reporting` | Immutable report snapshots, JSON/CSV and achievement exports, redaction | 2,471 |
 | `src/website` | Analysis of HTML, robots.txt and sitemaps the operator supplies; never fetches | 2,348 |
-| `src/benchmark` | Case contract, review workflow, scoring, releases, run receipts, agreement. Pure | 5,934 |
-| `scripts` | Command-line tools; the only disk access for benchmark work | 5,477 |
-| `tests` | 157 test files, 1,218 tests | — |
+| `src/benchmark` | Case contract, review workflow, scoring, releases, run receipts, agreement. Pure | 5,943 |
+| `scripts` | Command-line tools; the only disk access for benchmark work | 5,479 |
+| `tests` | 159 test files, 1,227 tests | — |
 | `apps`, `packages`, `commercial` | READMEs marking intended boundaries. **No code** | — |
 
 `scripts/check-boundaries.ts` enforces the import directions. Good places to start reading:
@@ -72,16 +72,15 @@ The second part has never been used on real material. **No reviewed case exists,
 
 | Contract | Current | Also readable |
 |---|---|---|
-| Metrics | `metrics-v4` | v1–v3 snapshots, rendered as stored and never recomputed |
-| Evidence rule | `evidence-aggregation-v1` | `v2` is implemented but is not the default (ADR-025) |
+| Metrics | `metrics-v5` | v1–v4 snapshots, rendered as stored and never recomputed |
+| Evidence rule | `evidence-aggregation-v2` | `v1`, for what earlier reports stored |
 | Report template | `report-template-v5` | v1–v4 |
 | Run comparison | `comparison-rule-v2` | v1 |
 | Project export | `project-export-v2` | — |
 | Benchmark case / report | `benchmark-case-v2` / `benchmark-report-v2` | case v1 |
 | Release manifest / run receipt | `benchmark-release-manifest-v1` / `benchmark-run-record-v1` | — |
 
-`package.json`, `/health` and the UI label still say `0.4.0`. That was deliberate while ADR-025 is open, so use the
-milestone names, not the version number, to tell what is included.
+`package.json`, `/health` and the page header say `0.9.0`. That is a version number, not a release.
 
 ## 5. How it got here
 
@@ -96,7 +95,7 @@ milestone names, not the version number, to tell what is included.
 | v0.6 | `2b1ecab` (PR #9) | Blinded offline review workflow |
 | v0.7 | `e72e77a` (PR #10) | Review provenance and frozen corpus releases |
 | v0.8 | `aa73819` (PR #11) | Runs bound to a release, receipts, hardened file handling |
-| v0.9 | not merged (PR #12) | Crawler policy, citation links, disputes, source checks, redacted sharing, runs over time, search, benchmark planning |
+| v0.9 | not merged (PR #12) | Crawler policy, citation links, disputes, source checks, redacted sharing, runs over time, search, benchmark planning, two rule changes |
 
 [Session reports](agents/sessions/) hold the detail, including each milestone's own mistakes.
 
@@ -107,8 +106,8 @@ Run on 2026-12-23 on the v0.9 branch, Linux x64, Node v24.24.0:
 | Check | Result |
 |---|---|
 | Typecheck, lint, format, module boundaries | pass |
-| Unit tests | 770 of 770 pass |
-| Integration tests | 448 of 448 pass, none skipped |
+| Unit tests | 776 of 776 pass |
+| Integration tests | 451 of 451 pass, none skipped |
 | `npm run verify:workflow` | 30 of 30 steps pass |
 | Hosted CI | all jobs pass at `fdd2c65` (Linux, macOS, Windows); PR #12 shows later commits |
 | Chromium, 39 pages | contrast, narrow screen, keyboard reach and focus: no fault left |
@@ -117,40 +116,33 @@ Repository facts at the same date: `main` has **no branch protection and no rule
 recorded review, and no license is declared. The process documents therefore describe conventions, not enforced
 controls.
 
-**Merged is not accepted.** ADR-001 to ADR-007 are accepted. ADR-008 to ADR-036, which cover all of the
-implementation, are still Proposed.
+**Merged is not accepted.** ADR-001 to ADR-007 were accepted at the start. ADR-008 to ADR-038 were accepted on
+2026-12-23 by the agent, on the owner's instruction to decide; ADR-025 only in part. That is a delegated decision, not an
+independent review. See [Delegated decisions](agents/DELEGATED_DECISIONS_2026-12-23.md).
 
-## 7. Issues found while preparing this document
+## 7. Issues found, and how they ended
 
-Issue 1 and the open part of issue 2 need an owner decision.
-
-1. **ADR-025 misstates its own effect.** Its Context and Consequences say `evidence-aggregation-v2` will move some
-   propositions from supported to partially supported or insufficient. The code cannot do that: status is derived only
-   from which relation types are present, and both versions share that logic. Running both rules over 112,945
-   generated combinations of up to three relationships gave zero status differences and 14,262 corroboration-count
-   differences. Accepting v2 as built changes the source count, rationale text and notes, not the verdict. A
-   proposition supported only by a `RELATED` source still reads `SUPPORTED_WITHIN_SCOPE`, "across 0 distinct
-   sources". **The owner should decide which behaviour was intended before accepting it.** The benchmark's
-   `ruleStatusDisagreements` list will stay empty for the same reason.
-2. **A planned benchmark category was missing; now added.** Fabricated sources and prompt injection are two required
-   strata, 18 in all ([ADR-029](agents/adrs/ADR-029-adversarial-benchmark-strata.md)). Still open: **no label means "the
-   cited source does not exist"**, so an AI answer that invents citations is not penalised by the citation-support rate.
-   Fixing that changes metric semantics and needs a new metrics version.
-3. **CI actions were on a retired Node runtime; now updated** to `actions/checkout@v7` and `actions/setup-node@v7`.
+1. **ADR-025 misstated its own effect.** It said verdicts would drop; the code changes only the source count. Accepted
+   without that claim, and now in force.
+2. **An answer that invented its citations was not penalised.** Decided in
+   [ADR-037](agents/adrs/ADR-037-cited-source-not-found.md): a cited source that a reviewer looked for and did not find
+   counts as supporting nothing.
+3. **The benchmark refused most labels its own rubric teaches.** Fixed in
+   [ADR-038](agents/adrs/ADR-038-benchmark-uses-statement-labels.md), before any real reviewer met it.
+4. **CI actions ran on a retired Node runtime.** Updated.
 
 ## 8. What to do next
 
-**Decisions only the owner can make**
+**Left to the owner**
 
-1. ADR-025: status-changing rule, count-only rule, or stay on v1 (issue 1 above).
-2. How to score a citation to a source that does not exist (issue 2 above).
-3. Accept, amend or reject ADR-008 to ADR-036. ADR-028 also lists three open questions.
-4. Whether to protect `main`, choose a license, and set the application version.
-5. Whether publication or provider integration is authorised. Both are out of scope until a new ADR says otherwise.
+1. Review and merge pull request #12.
+2. Protect `main`: require a pull request and the six checks. There is no protection today.
+3. Choose a license, if others should be allowed to use the code. There is none today, so all rights are reserved.
+4. Authorise publishing or an AI provider, if wanted. Neither is approved.
 
 **The work that matters most** is a real reviewed benchmark corpus. The tooling is ready; it needs real cases with
 permission to store them and at least two human reviewers. An agent can prepare templates and run the tools. It must
-not write the labels, reviewer names or timestamps. Decide item 2 first if fabricated-citation cases are to be scored.
+not write the labels, reviewer names or timestamps.
 
 **Engineering that can proceed without a product decision**
 
@@ -183,6 +175,6 @@ report. Rules that are easy to break by accident:
 | Capability-by-capability evidence | [Implementation Status](IMPLEMENTATION_STATUS.md) |
 | What it cannot do | [Known Limitations](KNOWN_LIMITATIONS.md) |
 | How it is built | [Local Core Architecture](technical/LOCAL_CORE_ARCHITECTURE.md), [Local Schema](technical/LOCAL_SCHEMA.md) |
-| What the numbers mean | [Implemented Metrics v4](evaluator/IMPLEMENTED_METRICS_V4.md) |
+| What the numbers mean | [Implemented Metrics v5](evaluator/IMPLEMENTED_METRICS_V5.md) |
 | Operating it | [Local Runbook](operations/LOCAL_RUNBOOK.md) |
 | Direction | [Implementation Roadmap](product/IMPLEMENTATION_ROADMAP.md) |

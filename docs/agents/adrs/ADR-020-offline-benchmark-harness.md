@@ -1,6 +1,7 @@
 # ADR-020: Build an Offline Benchmark Harness That Separates Regression From Methodology Failure
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; amended by ADR-029 and ADR-038. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-01
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-001, ADR-009, ADR-010, ADR-018, ADR-019, ADR-022

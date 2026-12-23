@@ -1,6 +1,7 @@
 # ADR-030: Check Crawler Policy From Supplied robots.txt and Sitemap Text
 
-- Status: Proposed. Implemented in local core v0.9; not reviewed or accepted by the project owner.
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-12-23
 - Decision owners: Project owner (implementation delegated; review pending)
 - Related: ADR-004, ADR-005, ADR-010

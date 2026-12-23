@@ -1,6 +1,7 @@
 # ADR-034: Record a Later Look at a Source Beside the Source
 
-- Status: Proposed. Implemented in local core v0.9; not reviewed or accepted by the project owner.
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-12-23
 - Decision owners: Project owner (implementation delegated; review pending)
 - Related: ADR-002, ADR-009, ADR-025

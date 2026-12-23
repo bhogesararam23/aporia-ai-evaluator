@@ -117,7 +117,7 @@ The project has no build step: Node runs the TypeScript sources and `tsc --noEmi
 |---|---|---|
 | Unit: core vocabulary and lifecycle | `tests/unit/vocabulary.test.ts`, `lifecycle.test.ts` | Controlled labels, descriptions, allowed transitions |
 | Unit: validation and inputs | `validation.test.ts`, `inputs.test.ts` | Unsafe URLs, dates, text limits, enums, reviewer fields, cross-field rules |
-| Unit: evidence rule | `evidence.test.ts` | Every precedence branch, duplicate-source caveats, human/rule disagreement — all under the `evidence-aggregation-v1` default |
+| Unit: evidence rule | `evidence.test.ts` | Every precedence branch, duplicate-source caveats, human/rule disagreement — all under the rule in force |
 | Unit: corroboration by underlying source (ADR-025) | `source-identity.test.ts`, `evidence-aggregation-v2.test.ts` | Conservative canonical-URI normalisation (scheme/host case, default port, `www.`, fragment, tracking params, trailing slash, path case) and its source-id fallback; `evidence-aggregation-v2` collapsing `RELATED` copies and two records of one canonical URI to a single corroborating source; `UNKNOWN` keeping its caveat; status precedence unchanged; `v1` output byte-identical; `apparentCorroboratingSourceCount` naming the `v1` figure |
 | Unit: metrics v1–v4 | `metrics.test.ts`, `claim-metrics.test.ts`, `claim-eligibility.test.ts` | Observation-level denominators, exclusions, nulls, latest assessments, no composite score, determinism, intent-group coverage, repeated intents, untested groups, partial assessment; statement-level eligibility per relevance, voided/unrelated/refusal/abstention/omission exclusions, label-relevance conflicts, citation mappings that stop counting when the citation is withdrawn, and the separate review-progress counts |
 | Unit: website parsing | `website.test.ts` | Metadata, JSON-LD, noindex, visible-text mismatch, size/encoding limits, determinism, active-content inertness |
@@ -156,8 +156,8 @@ Most tests use in-memory SQLite and temporary data directories. No test writes t
 
 ## 4. Results at the time of this document
 
-Measured on 2026-12-23 on the v0.9 branch, Linux x64, Node v24.24.0: **1218 tests, 1218 passing, 0 skipped** (770 unit,
-448 integration); typecheck, lint, format and boundaries pass; `npm run verify:workflow` 30 passed, 0 failed, 0 not run.
+Measured on 2026-12-23 on the v0.9 branch, Linux x64, Node v24.24.0: **1227 tests, 1227 passing, 0 skipped** (776 unit,
+451 integration); typecheck, lint, format and boundaries pass; `npm run verify:workflow` 30 passed, 0 failed, 0 not run.
 Earlier measurements follow.
 
 Re-measured on 2026-12-23 at `aa73819` (merged v0.8), Linux x64, Node v24.24.0: typecheck, lint, format and boundaries
@@ -183,7 +183,7 @@ CI matrix confirms all three OSes):
 - `npm run check`: exit 0 with the same 1073-test result and the same single documented skip.
 - `npm run verify:workflow`: exit 0, **25 step entries passed, 0 failed, 0 left not-run**, against a
   server booted on a free loopback port with a fresh temporary data directory. `/health` reported
-  `0.4.0` (the v0.5–v0.8 work is additive; the release version is not bumped while ADR-025 stays Proposed).
+  `0.4.0`, the version at that time.
   The run entered every record by hand through the served forms; nothing was seeded, and no
   provider or network call was made.
 - `npm run benchmark` on the isolated workflow-fixture corpus: pass.

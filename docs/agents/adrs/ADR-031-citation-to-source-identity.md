@@ -1,6 +1,7 @@
 # ADR-031: Record Which Source a Cited Page Is
 
-- Status: Proposed. Implemented in local core v0.9; not reviewed or accepted by the project owner.
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-12-23
 - Decision owners: Project owner (implementation delegated; review pending)
 - Related: ADR-002, ADR-019, ADR-023, ADR-025

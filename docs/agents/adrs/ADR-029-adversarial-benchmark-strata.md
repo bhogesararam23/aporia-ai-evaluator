@@ -1,6 +1,7 @@
 # ADR-029: Require Fabricated-Source and Prompt-Injection Benchmark Strata
 
-- Status: Proposed. The project owner asked for the missing category to be added; this record itself has not been reviewed or accepted.
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; its open question is closed by ADR-037. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-12-23
 - Decision owners: Project owner (implementation delegated; review pending)
 - Related: ADR-020, ADR-025, ADR-027, ADR-028

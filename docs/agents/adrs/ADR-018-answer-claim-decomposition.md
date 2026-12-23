@@ -1,6 +1,7 @@
 # ADR-018: Decompose Captured Answers into Append-Only Answer Claims
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-01
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-002, ADR-003, ADR-006, ADR-009, ADR-010, ADR-013, ADR-019

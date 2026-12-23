@@ -1,6 +1,7 @@
 # ADR-023: Gate Claim-Level Metrics on Relevance and Version the Result as `metrics-v4`
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation; amended by ADR-037. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-02
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-018, ADR-019, ADR-021, ADR-022

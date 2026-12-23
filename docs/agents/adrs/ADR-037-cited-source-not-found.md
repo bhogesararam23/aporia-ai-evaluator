@@ -1,6 +1,7 @@
 # ADR-037: A Cited Source That Nobody Can Find Counts Against Citation Support (`metrics-v5`)
 
-- Status: Accepted, 2026-12-23, by the agent under the owner's explicit delegation
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-12-23
 - Decision owners: Project owner, who delegated the decision
 - Related: ADR-005, ADR-019, ADR-023, ADR-029, ADR-031

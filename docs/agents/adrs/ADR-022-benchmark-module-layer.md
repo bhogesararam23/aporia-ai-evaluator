@@ -1,6 +1,7 @@
 # ADR-022: Add a `benchmark` Module Layer With Core-Only Read Access
 
-- Status: Proposed
+- Status: Accepted, 2026-12-23, by the agent under the owner's delegation. See
+  [Delegated decisions](../DELEGATED_DECISIONS_2026-12-23.md).
 - Date: 2026-11-01
 - Decision owners: Project owner (implementation delegated; owner review pending)
 - Related: ADR-007, ADR-008, ADR-020
