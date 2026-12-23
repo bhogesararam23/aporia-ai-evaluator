@@ -1,6 +1,7 @@
 import type {
   ReportRunView,
   ReportSnapshot,
+  ReportRedaction,
   ReportWebsiteFindingInput,
 } from '../../reporting/types.ts';
 import type { MetricResult } from '../../core/metrics.ts';
@@ -22,6 +23,7 @@ import {
   formatDateTime,
   formatPercent,
   humanize,
+  plural,
   propositionStatusBadge,
   statusBadge,
   externalUrl,
@@ -976,9 +978,37 @@ function disputeSection(snapshot: ReportSnapshot): Html {
   `;
 }
 
+/** Always at the top of a shared copy, so nobody mistakes it for the whole report. */
+function redactionNotice(redaction: ReportRedaction): Html {
+  return html`<div class="notice" role="note">
+    <p>
+      <strong>This is a shared copy with text withheld.</strong> Withheld text is marked where it
+      stood. Figures were calculated from the full report and were not changed.
+    </p>
+    ${
+      redaction.withheld.length === 0 && redaction.termReplacements === 0
+        ? html`<p>Nothing was chosen to be withheld.</p>`
+        : html`<ul>
+            ${redaction.withheld.map(
+              (entry) => html`<li>${entry.label}: ${plural(entry.fields, 'place')}</li>`,
+            )}
+            ${
+              redaction.termReplacements === 0
+                ? ''
+                : html`<li>Particular words: ${plural(redaction.termReplacements, 'place')}</li>`
+            }
+          </ul>`
+    }
+  </div>`;
+}
+
 export function renderReport(
   snapshot: ReportSnapshot,
-  options: { supersededByReportId?: string | null } = {},
+  options: {
+    supersededByReportId?: string | null;
+    /** Set when the page around the report already has its own main heading. */
+    embedded?: boolean;
+  } = {},
 ): Html {
   return html`
     <article class="report">
@@ -1004,7 +1034,8 @@ export function renderReport(
               </div>`
             : ''
         }
-        <h1>${snapshot.report.title}</h1>
+        ${snapshot.redaction === undefined ? '' : redactionNotice(snapshot.redaction)}
+        ${options.embedded === true ? html`<h2>${snapshot.report.title}</h2>` : html`<h1>${snapshot.report.title}</h1>`}
         <p class="lede">${snapshot.scope.subject}</p>
         <dl class="definition-list">
           ${definitionRow('Methodology', html`${snapshot.report.methodologyVersion}`)}

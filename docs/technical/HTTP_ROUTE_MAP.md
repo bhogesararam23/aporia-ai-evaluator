@@ -108,6 +108,8 @@ All project routes are scoped by `projectId` and resolve records only within tha
 | GET | `/projects/:projectId/reports/:reportId/metrics.csv` | Metrics CSV; audits the export |
 | GET | `/projects/:projectId/reports/:reportId/findings.csv` | Findings CSV; audits the export |
 | GET | `/projects/:projectId/reports/:reportId/observations.csv` | Observation evidence CSV; audits the export |
+| GET | `/projects/:projectId/reports/:reportId/share` | Choose what to withhold from a shared copy; everything is selected at first |
+| POST | `/projects/:projectId/reports/:reportId/share` | Preview, or download as one HTML or JSON file; a download is audited, the blanked words are not recorded |
 | GET | `/projects/:projectId/achievements` | Achievement record list and draft/approval state |
 | GET | `/projects/:projectId/achievements/new` | Create-achievement form from project claims and evidence |
 | POST | `/projects/:projectId/achievements` | Create a draft achievement with revision 1 |

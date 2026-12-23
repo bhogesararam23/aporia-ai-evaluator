@@ -40,7 +40,7 @@ function page(title: string, body: Html, projectId: string, notice: string | nul
   });
 }
 
-function snapshotOf(report: ReportRecord): ReportSnapshot {
+export function snapshotOf(report: ReportRecord): ReportSnapshot {
   const snapshot = report.snapshot;
   if (
     typeof snapshot !== 'object' ||
@@ -52,14 +52,19 @@ function snapshotOf(report: ReportRecord): ReportSnapshot {
   return snapshot as ReportSnapshot;
 }
 
-function recordReportExport(context: RequestContext, report: ReportRecord, format: string): void {
+export function recordReportExport(
+  context: RequestContext,
+  report: ReportRecord,
+  format: string,
+  details: Record<string, unknown> = {},
+): void {
   appendAuditEvent(context.deps.db, {
     projectId: report.projectId,
     actor: context.deps.config.operator,
     action: 'report.exported',
     entityType: 'report',
     entityId: report.id,
-    details: { format, reportNumber: report.reportNumber },
+    details: { format, reportNumber: report.reportNumber, ...details },
     at: context.now,
   });
 }
@@ -203,6 +208,12 @@ export const reportRoutes: RouteDefinition[] = [
           >
           <a class="button" href="/projects/${projectId}/reports/${report.id}/findings.csv"
             >Download findings CSV</a
+          >
+          <a class="button" href="/projects/${projectId}/reports/${report.id}/observations.csv"
+            >Download observations CSV</a
+          >
+          <a class="button button-primary" href="/projects/${projectId}/reports/${report.id}/share"
+            >Share a copy</a
           >
         </div>
         ${openDisputeNotice(projectId, disputes)}
