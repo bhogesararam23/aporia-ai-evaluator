@@ -19,6 +19,7 @@ import {
   currentClaimLabels,
   listAnswerClaimsForObservations,
 } from '../persistence/repositories/answerClaims.ts';
+import { exportSitePolicyAudits } from '../persistence/repositories/sitePolicyAudits.ts';
 import { getWebsiteAudit, listWebsiteAudits } from '../persistence/repositories/websiteAudits.ts';
 import { listFindings } from '../persistence/repositories/findings.ts';
 import { exportAchievements } from '../persistence/repositories/achievements.ts';
@@ -515,6 +516,8 @@ export function exportProject(
       const audit = getWebsiteAudit(db, projectId, summary.id);
       return audit === null ? [] : [audit];
     }),
+    // Additive in v0.9: an older reader ignores the key, and every v2 key keeps its meaning.
+    sitePolicyAudits: exportSitePolicyAudits(db, projectId),
     reports,
     // v0.3 added remediation findings and retest comparisons, and the portable record was never
     // extended to carry them: an operator who exported and then wiped lost the backlog and the
