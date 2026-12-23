@@ -1,6 +1,6 @@
 # Local Operations Runbook
 
-- Scope: local core v0.1–v0.7 on a single operator workstation
+- Scope: local core v0.1–v0.8 on a single operator workstation
 - Status: Implemented, not a production operations plan
 - Date: 2026-11-05 (v0.7 added §9's provenance and roster rules and §10 for corpus releases and batch recovery)
 
@@ -148,7 +148,7 @@ finalization, reports, the offline benchmark, findings, a retest comparison, exp
 backup, verification, restore and a read-back of the restored records. It exits zero only when every
 step passed and none was left unrun; a step it could not complete is reported as unverified with the
 page's own refusal message. Run it after any change to a form, a route, a metric, or a lifecycle rule.
-It binds a port and writes temporary directories, so it is run locally rather than in CI.
+It binds a port and writes temporary directories. CI runs it on Linux, macOS and Windows.
 
 The automated suite and the manual browser verification are described in [Testing](../TESTING.md).
 

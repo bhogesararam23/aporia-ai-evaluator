@@ -1,8 +1,8 @@
-# Local Core Architecture (v0.4)
+# Local Core Architecture (v0.8)
 
 - Status: Implemented and verified against the running application
-- Date: 2026-11-02
-- Related: ADR-008 through ADR-024
+- Date: 2026-12-23
+- Related: ADR-008 through ADR-028
 - Scope: the runnable local application in this repository, not a production or multi-user architecture
 
 ## 1. Purpose and constraints
@@ -35,18 +35,26 @@ src/
     validation.ts           text, URL, timestamp, locale, and range validation
     inputs.ts               boundary validators for every workflow input
     evidence.ts             deterministic evidence aggregation and human/rule resolution
-    metrics.ts              metrics v2 definitions and calculations; v1 snapshots remain readable
+    metrics.ts              observation-level metrics and intent-group coverage
+    answerClaims.ts         statement, relevance, fidelity, attribution and citation-support vocabularies
+    answerClaimInputs.ts    statement input validation and quote location
+    claimEligibility.ts     which statements may enter a denominator, and the reason when they may not
+    claimMetrics.ts         statement-level metrics (metrics-v4)
+    metricsCommon.ts        shared metric result and exclusion types
+    findings.ts             remediation finding lifecycle; findingInputs.ts validates its forms
+    runComparison.ts        comparability rule and retest comparison
     achievements.ts         achievement draft validation, support states and canonical revision content
     versions.ts             methodology, rule, and metric versions
   persistence/              SQLite, migrations, repositories, audit events
-    migrations/             seven forward, checksummed SQL migrations
+    migrations/             eleven forward, checksummed SQL migrations
     backup.ts               consistent snapshot, manifest validation, safety backup and restore
-    repositories/           project, entity, claim, evidence, query set, run, audit, report, achievement
+    repositories/           project, entity, claim, evidence, query set, run, answer claim, finding, audit, report, achievement
   website/                  local-only HTML analysis; no network access
   reporting/                immutable snapshot construction, JSON/CSV, and achievement HTML/JSON-LD exports
+  benchmark/                offline case contract, review workflow, scoring, releases and run receipts; pure
   app/                      HTTP, validation orchestration, views, and workflows
     http/                   request pipeline, router, sessions, CSRF, body limits, responses
-    routes/                 home, projects, entities, claims, sources, query sets, runs, audits, achievement records, reports
+    routes/                 home, projects, entities, claims, sources, query sets, runs, answer claims, findings, audits, achievement records, reports
     views/                  escaped HTML rendering, accessible components, achievement preview, report rendering
     importObservations.ts   atomic JSON observation import validation
     reportingService.ts     maps persisted records to reporting input and stores snapshots; project export
@@ -64,6 +72,7 @@ The dependency rules are enforced by `scripts/check-boundaries.ts` and `tests/un
 | `website` | `parse5`, Node built-ins, website modules | persistence, reporting, app, infrastructure |
 | `persistence` | Node built-ins, core types, infrastructure modules | website, reporting, app |
 | `reporting` | Node built-ins, core types, reporting modules | persistence, website, app, infrastructure |
+| `benchmark` | `core`, Node built-ins | website, persistence, reporting, app, infrastructure, third-party packages |
 | `app` | all modules | no restriction beyond ordinary layering |
 | `server.ts` | composition root; may import config, persistence, and app | no external provider or network client |
 
@@ -101,7 +110,7 @@ The user workflow maps to persisted records:
 11. Immutable report snapshot built from all current records.
 12. JSON, metrics CSV, and findings CSV exports rendered from the stored snapshot.
 
-The key separation is that a provider observation, an evidence relationship, a human assessment, and a report are distinct records. Supporting and contradictory evidence can coexist. A provider error is an eligibility exclusion, not a negative answer. See [Evaluator methodology](../evaluator/EVALUATOR_METHODOLOGY.md), [Implemented metrics v1](../evaluator/IMPLEMENTED_METRICS_V1.md), and [Local schema](LOCAL_SCHEMA.md).
+The key separation is that a provider observation, an evidence relationship, a human assessment, and a report are distinct records. Supporting and contradictory evidence can coexist. A provider error is an eligibility exclusion, not a negative answer. See [Evaluator methodology](../evaluator/EVALUATOR_METHODOLOGY.md), [Implemented metrics v4](../evaluator/IMPLEMENTED_METRICS_V4.md), and [Local schema](LOCAL_SCHEMA.md).
 
 ## 6. Evaluator core
 

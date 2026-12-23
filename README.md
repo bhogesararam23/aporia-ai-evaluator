@@ -8,7 +8,9 @@ Aporia does **not** promise that any provider will crawl, index, retain, recomme
 
 ## Project status
 
-**Local core v0.1 through v0.7 are merged to `main` (v0.7 at `e72e77a` via PR #10); v0.8 is implemented on a feature branch with an open pull request, and no milestone is owner-accepted.** The application is a single-operator, loopback-only system with durable SQLite storage, a complete claim-to-report workflow, local HTML analysis, manual AI-answer capture, transparent metrics v4, immutable reports that keep earlier metric versions readable exactly as stored, evidence-linked achievement records with explicit approval and safe local HTML/JSON-LD export, tracked remediation findings whose measured statuses are bound to the specific retest comparison that justified them, an offline benchmark harness whose runs can now be bound to a frozen corpus release and verified afterwards, validated offline backup/restore, and an offline human-review workflow whose artifacts carry real provenance.
+New here? Start with [Project State and Handoff](docs/PROJECT_STATE_AND_HANDOFF.md).
+
+**Local core v0.1 through v0.8 are merged to `main` (v0.8 at `aa73819` via PR #11), and no milestone is owner-accepted.** The application is a single-operator, loopback-only system with durable SQLite storage, a complete claim-to-report workflow, local HTML analysis, manual AI-answer capture, transparent metrics v4, immutable reports that keep earlier metric versions readable exactly as stored, evidence-linked achievement records with explicit approval and safe local HTML/JSON-LD export, tracked remediation findings whose measured statuses are bound to the specific retest comparison that justified them, an offline benchmark harness whose runs can now be bound to a frozen corpus release and verified afterwards, validated offline backup/restore, and an offline human-review workflow whose artifacts carry real provenance.
 
 The benchmark review workflow is where v0.7 landed, and it changed behaviour rather than adding surface. v0.6 validated a reviewer's rationale and submission timestamp and then discarded both, accepted reviewer names the case never authorised (so `merge` produced a corpus `validate` rejected), let an adjudication settle a disagreement it was not written against, and applied a batch partially with no dry run or recovery. A merged label now keeps its rationale, the reviewer's own timestamp, the packet hash it was bound to and its submission hash; the declared roster is enforced and never widened by the tool; reviewer names are canonicalised so one person cannot be counted twice by respelling them; an adjudication carries a hash of the exact disagreement it settles and a stale one is refused; and a batch is atomic by default, published through a staging directory and a journal, so an interrupted run can be rolled back or completed to the bytes a clean run would have produced. Corpus releases are new: `npm run benchmark:release` freezes case digests into a manifest that contains no timestamp, path or machine identity, verifies a corpus against it, diffs two releases, and reports provenance and completeness gates.
 
@@ -122,10 +124,11 @@ Read [Local core architecture](docs/technical/LOCAL_CORE_ARCHITECTURE.md) and [L
 
 The evaluator does not use keyword matching, language models, or arbitrary weights. A human records supporting, contradicting, qualifying, contextual, unaddressed, or unavailable evidence. A documented precedence rule summarizes those relationships. Human assessments are separate and append-only. Reports show rule output, human conclusions, disagreement, rationale, and caveats. Labels such as “Contradiction recorded” and “Recorded as independent” describe reviewer records; they are not independent verification, a credibility score, or proof that a source is trustworthy.
 
-Answer metrics are defined in [Implemented metrics v2](docs/evaluator/IMPLEMENTED_METRICS_V2.md); v1 remains readable for stored reports. Coverage uses query-intent groups, so repeated prompts for one intent count once and untested groups are visible. Eligibility excludes provider/capture errors, refusals, abstentions, timeouts, blocked access, and voided records. Those states remain visible as coverage and exclusion reasons; they are never negative mentions or negative factual verdicts. There is no composite “AI score.”
+Answer metrics are defined in [Implemented metrics v4](docs/evaluator/IMPLEMENTED_METRICS_V4.md); v1 to v3 remain readable for stored reports. Coverage uses query-intent groups, so repeated prompts for one intent count once and untested groups are visible. Eligibility excludes provider/capture errors, refusals, abstentions, timeouts, blocked access, and voided records. Those states remain visible as coverage and exclusion reasons; they are never negative mentions or negative factual verdicts. There is no composite “AI score.”
 
 ## Documentation
 
+- [Project state and handoff](docs/PROJECT_STATE_AND_HANDOFF.md)
 - [Documentation index](docs/README.md)
 - [Product requirements](docs/product/PRODUCT_REQUIREMENTS.md)
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md)
@@ -133,8 +136,8 @@ Answer metrics are defined in [Implemented metrics v2](docs/evaluator/IMPLEMENTE
 - [Local core architecture](docs/technical/LOCAL_CORE_ARCHITECTURE.md)
 - [Local schema](docs/technical/LOCAL_SCHEMA.md)
 - [Evaluator methodology](docs/evaluator/EVALUATOR_METHODOLOGY.md)
-- [Implemented metrics v2](docs/evaluator/IMPLEMENTED_METRICS_V2.md)
-- [Implemented metrics v1 (historical)](docs/evaluator/IMPLEMENTED_METRICS_V1.md)
+- [Implemented metrics v4 (current)](docs/evaluator/IMPLEMENTED_METRICS_V4.md)
+- Historical metrics: [v3](docs/evaluator/IMPLEMENTED_METRICS_V3.md), [v2](docs/evaluator/IMPLEMENTED_METRICS_V2.md), [v1](docs/evaluator/IMPLEMENTED_METRICS_V1.md)
 - [Reporting specification](docs/evaluator/REPORTING_SPECIFICATION.md)
 - [Claim and attribution trust model](docs/trust/CLAIM_AND_ATTRIBUTION_TRUST.md)
 - [Safety policy](docs/safety/SAFETY_POLICY.md)
@@ -150,8 +153,8 @@ Answer metrics are defined in [Implemented metrics v2](docs/evaluator/IMPLEMENTE
 1. **Collect:** accept a URL, claim, goal, identity information, and optional source artifacts.
 2. **Decompose:** express the claim as bounded propositions that can be evaluated separately.
 3. **Establish evidence:** record source provenance, assess quality, and preserve conflicts and unknowns.
-4. **Publish accessibly:** help the owner maintain a canonical, human-readable achievement page and machine-readable metadata on a website they control. *(Not implemented in local v0.1.)*
-5. **Test:** run versioned queries through supported provider interfaces and record exact conditions and outputs. *(Manual capture only in local v0.1.)*
+4. **Publish accessibly:** help the owner maintain a canonical, human-readable achievement page and machine-readable metadata on a website they control. *(Local approved export only; publication is not implemented.)*
+5. **Test:** run versioned queries through supported provider interfaces and record exact conditions and outputs. *(Manual capture only; no provider interface is implemented.)*
 6. **Report:** keep evidence assessment, discoverability observations, AI answer behavior, and creator attribution separate.
 7. **Improve and retest:** recommend evidence-led changes and compare later runs without implying causation without evidence.
 

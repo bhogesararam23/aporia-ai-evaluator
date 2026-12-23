@@ -1,7 +1,7 @@
 # Known Limitations and Out-of-Scope Behavior
 
 - Status: Current as of local core v0.8
-- Date: 2026-11-05
+- Date: 2026-12-23
 
 This document prevents the implementation from being mistaken for the complete product or a production-ready system. It should be updated whenever a milestone closes one of these gaps.
 
@@ -22,6 +22,7 @@ This document prevents the implementation from being mistaken for the complete p
 
 ## 3. Evaluator validity is not established
 
+- One planned case category has no stratum: fabricated sources and prompt-injection content (Benchmarking and Validation §2 item 13), so the coverage gate cannot notice its absence.
 - No human-reviewed gold set, benchmark, inter-rater study, calibration, or independent validation has been completed.
 - The evidence rule is transparent but unvalidated; the quality of its output depends on human classification quality.
 - Human reviewer labels are asserted local labels, not authenticated identities.
@@ -86,7 +87,7 @@ This document prevents the implementation from being mistaken for the complete p
 
 ## 9. Missing domain entities and workflows
 
-The following data-model concepts are documented in the baseline but are not implemented in any local core release through v0.4:
+The following data-model concepts are documented in the baseline but are not implemented in any local core release through v0.8:
 
 - public achievement pages, public URLs and publication statuses (local achievement records and approved exports exist);
 - public report sharing and unguessable links;
@@ -104,14 +105,14 @@ Implemented later, with their own limits:
 - Observation-level attribution still uses the v0.2 labels (`correct`, `partially correct`, `incorrect`, `not addressed`, `not assessable`). The finer distinctions — right person with the wrong role, false sole credit, collaborative or organisational contribution — exist only at statement level, so an answer-level rate cannot express them.
 - A statement-level metric appears in a report only when the answers were decomposed. Its absence means "not recorded"; it is never reported as zero, and a change in how much of the answer a reviewer decomposed is reported as context rather than as improvement.
 - **Withdrawn records are excluded, not deleted.** A voided statement stays readable with its reason, its assessments stay on the record, and both leave the current figures through a named exclusion reason. The same applies to a citation: withdrawing one keeps its mappings visible, and the report states that those mappings support nothing in the current figures. Earlier metric versions are never recalculated with these rules; a `metrics-v3` snapshot renders the numbers it was written with.
-- **The default rule, `evidence-aggregation-v1`, counts distinct underlying-source identifiers, not distinct sources.** Two records that share an identifier, or one record reused across propositions, collapse to one; two copies of the same material filed under different identifiers, or material recorded as `RELATED` rather than `INDEPENDENT`, still count as two and can inflate apparent corroboration. `evidence-aggregation-v2` (ADR-025) now implements the fix — a `RELATED` supporting record never adds a corroborating source and two source records that share one normalised canonical URI collapse to a single underlying source, with the status precedence unchanged and the `v1` figure disclosed — but it sits behind the versioned `deriveEvidenceStatus(relationships, ruleVersion)` entry point and is **not the default**: `EVIDENCE_RULE_VERSION` stays `v1` until the owner accepts ADR-025, so live reports and stored snapshots are unaffected. Because it changes a stored verdict's figure, it needed its own version rather than an edit here, exactly as planned.
+- **The default rule, `evidence-aggregation-v1`, counts distinct underlying-source identifiers, not distinct sources.** Two records that share an identifier, or one record reused across propositions, collapse to one; two copies of the same material filed under different identifiers, or material recorded as `RELATED` rather than `INDEPENDENT`, still count as two and can inflate apparent corroboration. `evidence-aggregation-v2` (ADR-025) now implements the fix — a `RELATED` supporting record never adds a corroborating source and two source records that share one normalised canonical URI collapse to a single underlying source, with the status precedence unchanged and the `v1` figure disclosed — but under `v2` as built only the source count, rationale and notes change, never the status, which conflicts with the effect ADR-025 describes (see [Project State and Handoff §7](PROJECT_STATE_AND_HANDOFF.md)), and it sits behind the versioned `deriveEvidenceStatus(relationships, ruleVersion)` entry point and is **not the default**: `EVIDENCE_RULE_VERSION` stays `v1` until the owner accepts ADR-025, so live reports and stored snapshots are unaffected. Because it changes a stored verdict's figure, it needed its own version rather than an edit here, exactly as planned.
 - **Remediation provenance is durable but local.** A comparison stores its focus metric, both runs' metric versions and the rule version, is recomputed inside its own write transaction, and a measured status is accepted only against a comparison on that finding which carries that outcome. None of this establishes that a change caused the movement; the comparison is an association between two captures, and conditions outside Aporia's view may have changed.
 - **The portable record is now `project-export-v2`.** It carries the findings, their status history and their recorded comparisons, which `v1` omitted. An export taken before this change does not contain them, so restoring an old export and expecting a backlog is a difference between the formats, not a lost record.
-- **`npm run verify:workflow` runs locally, not in CI.** It binds a loopback port and creates temporary directories. Its 25 steps were verified on Windows x64 with Node v24.13.1; they have not been run on macOS or Linux, and a hosted runner that could not bind a port would have to be recorded as not run rather than as passing.
+- **`npm run verify:workflow` covers one server and one operator.** It runs locally and, since v0.5, in CI on Linux, macOS and Windows with Node 24. It submits the served forms over HTTP; it is not a browser, so it says nothing about rendering, keyboard use or assistive technology.
 
 ## 10. Appropriate use of this milestone
 
-Use local v0.1 to:
+Use the local core to:
 
 - document a real claim and inspectable evidence;
 - record a real manually captured answer and classify it transparently;
@@ -145,7 +146,7 @@ Do not use it to:
 - **Report bytes still depend on collation.** `benchmark-report-v2` is deliberately byte-frozen, and its serialiser still sorts keys with `localeCompare`, so the same report can serialise differently across builds — the first divergence is `subjectsWithout` versus `subjectsWithTwoDistinctReviewers`. Verification therefore compares the receipt's canonical content hash; a text-only difference on replay is reported as `serialisation-order difference only`, not as tampering. Stored reports remain byte-identical; byte-level report comparison across machines is still not the check to rely on.
 - **Two behaviours changed on purpose.** A corpus file over 256 KiB is now refused by `benchmark:case` and `benchmark:release` as well as the harness (no ceiling was loosened; the commands that had none became as strict as the one that had one), and an existing output file or directory entry is refused unless `--overwrite` is passed. An automation script that assumed either will now exit non-zero.
 - **An identical rerun is not an error.** A target that already holds exactly the bytes a command would write is left alone and reported, not refused; only a write that would destroy different bytes is. A script that treated "file exists" as its completion signal must read the message instead.
-- **Symlink refusal is unverified on this host.** `lstatSync`-based rejection of linked corpus entries and manifest files is implemented and tested, but this Windows installation cannot create a symlink (`EPERM` without developer mode), so the test prints its skip reason and runs only on the Linux and macOS CI jobs. Treat "skipped" here as "not demonstrated locally", not as "not needed".
+- **Symlink refusal is unverified on the Windows development host.** It was exercised on Linux on 2026-12-23 and runs in the Linux and macOS CI jobs. `lstatSync`-based rejection of linked corpus entries and manifest files is implemented and tested, but this Windows installation cannot create a symlink (`EPERM` without developer mode), so the test prints its skip reason and runs only on the Linux and macOS CI jobs. Treat "skipped" here as "not demonstrated locally", not as "not needed".
 - **Boundaries are ceilings, not resource governance.** The loader bounds file count, per-file and total bytes, and nesting depth before parsing, which stops a hostile corpus from exhausting memory in one read. There is still no quota, no concurrent-run locking, and no protection against a corpus directory an operator points at something enormous: `verify:workflow`, the server, and these commands are single-operator by design.
 - **Directory rollback is best-effort against I/O failure, not against power loss.** A staged publish refuses collisions first, so the usual failure is caught before anything is written; if a rename fails mid-batch the batch is rolled back and any file that could not be restored is named in the refusal. An interrupted process killed at the wrong instant can still leave a staged directory, which the next run reports rather than silently reuses.
 - **Nothing here has been run against real reviewed material.** The corpora frozen, bound, replayed and verified in this milestone are synthetic fixtures; the receipt contract has never attested a reviewed benchmark run, because no reviewed corpus exists yet.

@@ -3,6 +3,7 @@
 This set defines the intended product, evaluation methodology, trust model, safety boundaries, architecture, and project operating practices. It is organized so product/business policy cannot silently alter technical evaluator judgments.
 
 ## Start and operate
+- [Project State and Handoff](PROJECT_STATE_AND_HANDOFF.md) — start here: what exists, where it lives, what was verified, open issues, and what to do next.
 - [Root agent instructions](../AGENTS.md) — mandatory entry point for future agents.
 - [Product Requirements](product/PRODUCT_REQUIREMENTS.md) — users, problems, requirements, acceptance criteria, non-functional requirements, and exclusions.
 - [Implementation Status](IMPLEMENTATION_STATUS.md) — implemented capabilities, requirement mapping, verified gaps, and maturity state.
@@ -66,6 +67,7 @@ This set defines the intended product, evaluation methodology, trust model, safe
 - [Local Core v0.6 Session](agents/sessions/2026-11-04-local-core-v0.6-benchmark-review-workflow.md) — the offline benchmark human-review workflow (blinded hashed packets, separate submissions, all-or-nothing safe merge, disagreement report with guarded scoped adjudication, corpus readiness/provenance audit) as new *artifact* versions with the case contract and report unchanged (ADR-026).
 - [Local Core v0.7 Session](agents/sessions/2026-11-05-local-core-v0.7-review-provenance-corpus-releases.md) — the five v0.6 defects reproduced against merged `main`, and their closure: persisted reviewer provenance, an enforced roster with canonical identity, adjudications bound to the disagreement they settle, one shared binding resolver, atomic staged recoverable batch writes, and deterministic offline corpus releases (ADR-027).
 - [Local Core v0.8 Session](agents/sessions/2026-11-05-local-core-v0.8-execution-binding-corpus-io-hardening.md) — seven defects reproduced against merged v0.7 and closed: one bounded corpus and artifact read, identifiers that cannot escape an output directory, atomic refuse-by-default publication, execution verified against a frozen release before scoring, the deterministic `benchmark-run-record-v1` receipt with `npm run benchmark:verify`, and the report deliberately left byte-frozen (ADR-028).
+- [Repository Review and Handoff Session](agents/sessions/2026-12-23-repository-review-and-handoff.md) — full review at `aa73819`, re-run checks on Linux, stale status corrections, and two documentation-to-code conflicts recorded for a decision.
 
 ## How to use the documents
 

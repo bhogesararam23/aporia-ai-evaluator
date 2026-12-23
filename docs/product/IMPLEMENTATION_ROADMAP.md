@@ -1,9 +1,9 @@
 # Implementation Roadmap
 
 - Status: Proposed sequencing, not a delivery commitment
-- Date: 2026-11-05
+- Date: 2026-12-23
 
-## Implementation note — 2026-11-05 (v0.8, in progress — PR open, not merged)
+## Implementation note — 2026-11-05 (v0.8, merged to `main` at `aa73819` via PR #11)
 
 Local core v0.8 makes the release v0.7 created actually govern a run, and hardens the file handling around it.
 Seven defects were reproduced against merged v0.7 (`e72e77a`) before any fix was written

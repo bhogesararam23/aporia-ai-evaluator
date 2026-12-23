@@ -1,7 +1,7 @@
 # Testing and Verification Guide
 
 - Status: Local checks passing; the full local workflow is verified against the running application, and both checks and the workflow now run in CI across Windows, Linux and macOS
-- Date: 2026-11-05
+- Date: 2026-12-23
 - Runtime used: Node.js v24.13.1; npm 11.8.0. Automated results below were measured on Windows x64; `.github/workflows/ci.yml` runs `npm run check` and `npm run verify:workflow` on a Node 24 Windows/Linux/macOS matrix.
 - Test runner: `node --test` with native TypeScript type stripping
 
@@ -154,6 +154,10 @@ Most tests use in-memory SQLite and temporary data directories. No test writes t
 
 ## 4. Results at the time of this document
 
+Re-measured on 2026-12-23 at `aa73819` (merged v0.8), Linux x64, Node v24.24.0: typecheck, lint, format and boundaries
+pass; **1073 tests, 1073 passing, 0 skipped** (681 unit, 392 integration), including the symlink refusal the Windows
+host skips; `npm run verify:workflow` 25 passed, 0 failed, 0 not run. The v0.8 milestone's own record follows.
+
 Measured on 2026-11-05 in this checkout (`feat/aporia-v0.8-execution-binding-corpus-io-hardening`,
 baseline `main` = `e72e77a`, merged v0.7), Node v24.13.1, npm 11.8.0 (local figures taken on Windows x64; the
 CI matrix confirms all three OSes):
@@ -257,7 +261,7 @@ The suite explicitly covers:
 - Remote URL fetching, robots.txt, sitemaps, rendered pages, or live link health — intentionally absent.
 - Screen-reader traversal with NVDA/JAWS/VoiceOver; automated structural checks are not a substitute.
 - Safari, Firefox, mobile browsers, or touch-only interaction.
-- macOS and Linux installations in this session.
+- Long-running or day-to-day use on macOS and Linux; the automated checks and workflow do run there in CI.
 - Concurrent users, multi-tenant isolation, rate limits, load, or performance at scale.
 - Crash recovery or power-loss durability; restore tests cover corrupt files and deliberate failures, not every filesystem failure mode.
 - Security penetration testing, legal/privacy review, or production deployment.
@@ -265,21 +269,14 @@ The suite explicitly covers:
 
 ## 7. CI
 
-`.github/workflows/ci.yml` runs `npm ci` and `npm run check` on Node 24 for every push to the
-milestone branch, which is the same gate as locally: typecheck, lint, formatting, boundaries, and all
-691 tests. The first hosted run was
-[40773185352](https://github.com/bhogesararam23/aporia-ai-evaluator/actions/runs/40773185352) at commit
-`38d3006`; since then each checkpoint has been confirmed before the next push, and no checkpoint was
-pushed while an earlier one was failing. Runs cited in the v0.4 session report are per checkpoint. The
-most recent at the time of writing is
-[41389015942](https://github.com/bhogesararam23/aporia-ai-evaluator/actions/runs/41389015942) at
-`b22b5fb`, **success**.
+`.github/workflows/ci.yml` runs on every push to any branch and on pull requests. On Node 24 it has two jobs, each
+across Linux, macOS and Windows: `npm run check`, then `npm run verify:workflow`. A runner that cannot bind a loopback
+port fails the workflow job; it does not report a pass.
 
-`npm run verify:workflow` is **not** part of the CI job. It binds a loopback port and creates temporary
-directories, which is not what the hosted runner is for, and a workflow check that silently cannot
-start would look like a pass. It is run locally per milestone and its result is recorded in the session
-report; the automated HTTP workflow tests that do run in CI are the ones that read rendered form actions
-rather than assembling URLs.
+On `main` at `aa73819`, run
+[42050305119](https://github.com/bhogesararam23/aporia-ai-evaluator/actions/runs/42050305119) completed with all six
+jobs successful. Earlier runs are cited in the session reports. `main` has no branch protection as of 2026-12-23, so a
+failing run would not block a merge.
 
 ## 8. Adding tests
 

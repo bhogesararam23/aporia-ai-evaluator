@@ -1,6 +1,6 @@
 # Evaluator Core
 
-**Status: Implemented for local v0.1 in `src/core`.**
+**Status: Implemented in `src/core`.**
 
 The core contains:
 
@@ -9,7 +9,7 @@ The core contains:
 - boundary input validation used by the local HTTP workflows;
 - `evidence-aggregation-v1` over human-recorded evidence relationships;
 - explicit human conclusion resolution with visible disagreement;
-- `metrics-v1` mention, citation, citation-support, fidelity, attribution, and observed-coverage calculations with explicit exclusions and null unknowns.
+- `metrics-v4` observation-level and statement-level calculations, gated by the claim eligibility contract, with explicit exclusions and null unknowns.
 
 Hard boundaries:
 
@@ -18,4 +18,4 @@ Hard boundaries:
 - no composite score or invented weights;
 - no keyword matching or model claim presented as evidence analysis.
 
-The dependency rule is enforced by `scripts/check-boundaries.ts` and `tests/unit/boundaries.test.ts`. Metric semantics are documented in [Implemented metrics v1](../../docs/evaluator/IMPLEMENTED_METRICS_V1.md). Identical core inputs produce identical outputs; commercial state is not part of the input or output.
+The dependency rule is enforced by `scripts/check-boundaries.ts` and `tests/unit/boundaries.test.ts`. Metric semantics are documented in [Implemented metrics v4](../../docs/evaluator/IMPLEMENTED_METRICS_V4.md). Identical core inputs produce identical outputs; commercial state is not part of the input or output.
