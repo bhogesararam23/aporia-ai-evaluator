@@ -1,6 +1,6 @@
 # Known Limitations and Out-of-Scope Behavior
 
-- Status: Current as of local core v0.9 (on a branch, not merged)
+- Status: Current as of local core v0.9
 - Date: 2026-12-23
 
 This document prevents the implementation from being mistaken for the complete product or a production-ready system. It should be updated whenever a milestone closes one of these gaps.

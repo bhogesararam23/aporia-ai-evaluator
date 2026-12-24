@@ -2,7 +2,7 @@
 
 - Status: Implemented and verified against the running application
 - Date: 2026-12-23
-- Related: ADR-008 through ADR-028
+- Related: ADR-008 through ADR-038
 - Scope: the runnable local application in this repository, not a production or multi-user architecture
 
 ## 1. Purpose and constraints

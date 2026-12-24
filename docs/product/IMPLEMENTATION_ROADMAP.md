@@ -3,7 +3,7 @@
 - Status: Proposed sequencing, not a delivery commitment
 - Date: 2026-12-23
 
-## Implementation note — 2026-12-23 (v0.9, on a branch, not merged)
+## Implementation note — 2026-12-23 (v0.9, merged to `main` at `be90ad7` via PR #12)
 
 Local core v0.9 closes gaps that the documents listed as open and that needed no owner decision: crawler policy from
 supplied files, citation-to-source links, disputes with appeal, later looks at a source, redacted report copies,

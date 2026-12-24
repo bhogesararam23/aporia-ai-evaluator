@@ -282,8 +282,8 @@ The suite explicitly covers:
 across Linux, macOS and Windows: `npm run check`, then `npm run verify:workflow`. A runner that cannot bind a loopback
 port fails the workflow job; it does not report a pass.
 
-On `main` at `aa73819`, run
-[42050305119](https://github.com/bhogesararam23/aporia-ai-evaluator/actions/runs/42050305119) completed with all six
+On `main` at `be90ad7`, run
+[51305314474](https://github.com/bhogesararam23/aporia-ai-evaluator/actions/runs/51305314474) completed with all six
 jobs successful. Earlier runs are cited in the session reports. `main` has no branch protection as of 2026-12-23, so a
 failing run would not block a merge.
 

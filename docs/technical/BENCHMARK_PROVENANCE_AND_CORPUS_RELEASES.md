@@ -1,6 +1,6 @@
 # v0.7 Design: Review Provenance, Benchmark Governance and Reproducible Corpus Releases
 
-- Status: Design approved by the owner on 2026-11-05; implementation tracked in ADR-027 (**Proposed**, not owner-accepted)
+- Status: Design approved by the owner on 2026-11-05; implementation tracked in ADR-027 (accepted by delegation on 2026-12-23)
 - Baseline: `main` at `2b1ecab92d6b343398a6b4001ee3da179dbaa29b` (merged v0.6, PR #9)
 - Scope discipline: local, offline, file-based. No network, no database, no provider, no crawling, no
   remote publishing, no authentication, no billing. No clock inside `src/benchmark` — every timestamp in

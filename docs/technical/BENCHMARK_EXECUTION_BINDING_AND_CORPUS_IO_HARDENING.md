@@ -1,8 +1,8 @@
 # v0.8 — Release-Bound Benchmark Execution and Corpus I/O Hardening
 
-**Status:** accepted design, implemented on this branch. The owner-approved decisions are recorded in
+**Status:** accepted design, merged to `main` at `aa73819` (PR #11). The owner-approved decisions are recorded in
 ADR-028 (`docs/agents/adrs/ADR-028-release-bound-execution-and-artifact-identities.md`, added later in this
-same milestone), which remains **Proposed and not owner-accepted**.
+same milestone), which was accepted by delegation on 2026-12-23.
 
 **Baseline:** local core v0.7, merged to `main` at `e72e77a` (PR #10). Verified before editing: local
 `main` was stale at `2b1ecab`, `origin/main` was `e72e77a`, and the merged tree was green at 956 tests.

@@ -2,8 +2,7 @@
 
 - Status: Current-state summary, checked against the code and a live run
 - Snapshot date: 2026-12-23
-- Snapshot commit: `main` is at `aa73819` (local core v0.8). This describes the branch of draft PR #12, which adds local
-  core v0.9 and is **not merged**
+- Snapshot commit: `main` at `be90ad7` (local core v0.9, merged through PR #12)
 - Audience: whoever picks this repository up next, human or agent
 
 Read this first, then follow the links. It summarises; it does not govern. If it conflicts with an accepted ADR, the
@@ -95,13 +94,13 @@ The second part has never been used on real material. **No reviewed case exists,
 | v0.6 | `2b1ecab` (PR #9) | Blinded offline review workflow |
 | v0.7 | `e72e77a` (PR #10) | Review provenance and frozen corpus releases |
 | v0.8 | `aa73819` (PR #11) | Runs bound to a release, receipts, hardened file handling |
-| v0.9 | not merged (PR #12) | Crawler policy, citation links, disputes, source checks, redacted sharing, runs over time, search, benchmark planning, two rule changes |
+| v0.9 | `be90ad7` (PR #12) | Crawler policy, citation links, disputes, source checks, redacted sharing, runs over time, search, benchmark planning, two rule changes |
 
 [Session reports](agents/sessions/) hold the detail, including each milestone's own mistakes.
 
 ## 6. Verified state
 
-Run on 2026-12-23 on the v0.9 branch, Linux x64, Node v24.24.0:
+Run on 2026-12-23 on the v0.9 branch, whose files are identical to the merge, Linux x64, Node v24.24.0:
 
 | Check | Result |
 |---|---|
@@ -109,10 +108,10 @@ Run on 2026-12-23 on the v0.9 branch, Linux x64, Node v24.24.0:
 | Unit tests | 776 of 776 pass |
 | Integration tests | 451 of 451 pass, none skipped |
 | `npm run verify:workflow` | 30 of 30 steps pass |
-| Hosted CI | all jobs pass at `fdd2c65` (Linux, macOS, Windows); PR #12 shows later commits |
+| Hosted CI | all six jobs pass at `be90ad7` on `main` (Linux, macOS, Windows) |
 | Chromium, 39 pages | contrast, narrow screen, keyboard reach and focus: no fault left |
 
-Repository facts at the same date: `main` has **no branch protection and no rulesets**, PR #11 merged with no
+Repository facts at the same date: `main` has **no branch protection and no rulesets**, PRs #11 and #12 merged with no
 recorded review, and no license is declared. The process documents therefore describe conventions, not enforced
 controls.
 
@@ -135,10 +134,9 @@ independent review. See [Delegated decisions](agents/DELEGATED_DECISIONS_2026-12
 
 **Left to the owner**
 
-1. Review and merge pull request #12.
-2. Protect `main`: require a pull request and the six checks. There is no protection today.
-3. Choose a license, if others should be allowed to use the code. There is none today, so all rights are reserved.
-4. Authorise publishing or an AI provider, if wanted. Neither is approved.
+1. Protect `main`: require a pull request and the six checks. There is no protection today.
+2. Choose a license, if others should be allowed to use the code. There is none today, so all rights are reserved.
+3. Authorise publishing or an AI provider, if wanted. Neither is approved.
 
 **The work that matters most** is a real reviewed benchmark corpus. The tooling is ready; it needs real cases with
 permission to store them and at least two human reviewers. An agent can prepare templates and run the tools. It must
